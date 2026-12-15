@@ -35,7 +35,9 @@ frontend/dist/
 
 # Divers
 .DS_Store
-reports/
+/reports/
 *.log
+!backend/tests/fixtures/logs/*.log
 deploy/monitoring/metrics_token
 secforge.bundle
+dump.rdb

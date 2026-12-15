@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ L.title }} — {{ project.name }}</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b0f17; --card:#121826; --muted:#94a3b8; --border:#1f2937; --fg:#e5e7eb; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+  h1 { margin: 0 0 4px; font-size: 26px; } h2 { margin-top: 32px; font-size: 18px; }
+  .muted { color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 20px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .card b { display: block; font-size: 22px; }
+  .sev { display: inline-block; min-width: 76px; text-align: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; }
+  .CRITICAL { background: #991b1b; } .HIGH { background: #dc2626; } .MEDIUM { background: #d97706; } .LOW { background: #2563eb; } .INFO { background: #64748b; }
+  .gate-passed { color: #22c55e; } .gate-warning { color: #f59e0b; } .gate-failed, .gate-blocked { color: #ef4444; } .gate-exception { color: #a3a3a3; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #c4b5fd; word-break: break-all; }
+  .fix { color: #86efac; font-size: 12px; }
+  footer { margin-top: 40px; font-size: 12px; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>{{ L.title }}</h1>
+  <div class="muted">{{ L.repo }} : <code>{{ project.repo_url }}</code> · {{ L.commit }} : <code>{{ scan.commit_sha or "-" }}</code> · {{ L.date }} : {{ scan.created_at.strftime("%Y-%m-%d %H:%M") }}</div>
+  <div class="grid">
+    <div class="card"><span class="muted">{{ L.risk }}</span><b>{{ scan.risk_score if scan.risk_score is not none else "-" }}/100 ({{ scan.risk_grade or "-" }})</b></div>
+    <div class="card"><span class="muted">{{ L.gate }}</span><b class="gate-{{ scan.gate.value if scan.gate else '' }}">{{ (scan.gate.value if scan.gate else "-")|upper }}</b></div>
+    {% for sev in ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"] %}
+    <div class="card"><span class="sev {{ sev }}">{{ sev }}</span><b>{{ (scan.severity_counts or {}).get(sev, 0) }}</b></div>
+    {% endfor %}
+  </div>
+  {% if scan.trend %}
+  <p class="muted">{{ L.trend }} : +{{ scan.trend.get("new", 0) }} {{ L.new }} · −{{ scan.trend.get("resolved", 0) }} {{ L.resolved }} · {{ scan.trend.get("persistent", 0) }} {{ L.persistent }}</p>
+  {% endif %}
+  {% if scan.owasp_counts %}
+  <h2>{{ L.owasp }}</h2>
+  <table><tbody>{% for cat, n in scan.owasp_counts.items() %}<tr><td>{{ cat }}</td><td>{{ n }}</td></tr>{% endfor %}</tbody></table>
+  {% endif %}
+  <h2>{{ L.findings }} ({{ findings|length }})</h2>
+  <table>
+    <thead><tr><th>{{ L.severity }}</th><th>{{ L.findings }}</th><th>{{ L.location }}</th><th>{{ L.tool }}</th><th>{{ L.status }}</th></tr></thead>
+    <tbody>
+    {% for f in findings %}
+      <tr>
+        <td><span class="sev {{ f.severity.value }}">{{ f.severity.value }}</span></td>
+        <td><strong>{{ f.title }}</strong><br><span class="muted">{{ f.rule_id }}{% if f.cwe %} · {{ f.cwe }}{% endif %}{% if f.owasp_top10_2021 %} · {{ f.owasp_top10_2021 }}{% endif %}</span>
+          {% if f.package %}<br><code>{{ f.package }} {{ f.installed_version or "" }}{% if f.fixed_version %} → {{ f.fixed_version }}{% endif %}</code>{% endif %}
+          {% if f.remediation %}<div class="fix">{{ L.fix }} : {{ f.remediation }}</div>{% endif %}
+        </td>
+        <td><code>{{ f.file_path or "" }}{% if f.line %}:{{ f.line }}{% endif %}</code></td>
+        <td>{{ f.tools|join(", ") }}</td>
+        <td>{{ f.status.value }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <footer>{{ L.generated }} — {{ generated }}</footer>
+</main>
+</body>
+</html>

@@ -14,7 +14,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "secforge.labels" . | nindent 8 }}
+        {{- include "secforge.podLabels" . | nindent 8 }}
         {{- include "secforge.selector" (dict "root" . "component" "migrate") | nindent 8 }}
     spec:
       restartPolicy: Never

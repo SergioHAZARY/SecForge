@@ -11,7 +11,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "secforge.labels" . | nindent 8 }}
+        {{- include "secforge.podLabels" . | nindent 8 }}
         {{- include "secforge.selector" (dict "root" . "component" "api") | nindent 8 }}
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}

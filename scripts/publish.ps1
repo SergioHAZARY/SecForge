@@ -1,4 +1,4 @@
-# Publie le dépôt local SecForge sur GitHub (déclenche le pipeline CI/CD).
+﻿# Publie le dépôt local SecForge sur GitHub (déclenche le pipeline CI/CD).
 # Usage (PowerShell, depuis le dossier du projet) :  .\scripts\publish.ps1
 # Prérequis : Git for Windows ; l'authentification passe par Git Credential Manager (fenêtre du navigateur).
 param(

@@ -1,8 +1,12 @@
 {{- define "secforge.fullname" -}}{{ .Release.Name | trunc 40 | trimSuffix "-" }}{{- end -}}
 {{- define "secforge.tag" -}}{{ .Values.image.tag | default .Chart.AppVersion }}{{- end -}}
 {{- define "secforge.labels" -}}
-app.kubernetes.io/part-of: secforge
 app.kubernetes.io/instance: {{ .Release.Name }}
+{{ include "secforge.podLabels" . }}
+{{- end -}}
+{{/* Labels sans « instance » : pour les gabarits de Pod, où le sélecteur l'apporte déjà. */}}
+{{- define "secforge.podLabels" -}}
+app.kubernetes.io/part-of: secforge
 app.kubernetes.io/version: {{ include "secforge.tag" . | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}

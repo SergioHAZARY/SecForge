@@ -1,0 +1,12 @@
+Jun 10 14:30:01 metasploitable sshd[2101]: Failed password for msfadmin from 192.168.56.102 port 40110 ssh2
+Jun 10 14:30:02 metasploitable sshd[2101]: Failed password for msfadmin from 192.168.56.102 port 40112 ssh2
+Jun 10 14:30:03 metasploitable sshd[2103]: Failed password for msfadmin from 192.168.56.102 port 40114 ssh2
+Jun 10 14:30:04 metasploitable sshd[2104]: Failed password for invalid user admin from 192.168.56.102 port 40116 ssh2
+Jun 10 14:30:05 metasploitable sshd[2105]: Failed password for invalid user root from 192.168.56.102 port 40118 ssh2
+Jun 10 14:30:06 metasploitable sshd[2106]: Failed password for invalid user test from 192.168.56.102 port 40120 ssh2
+Jun 10 14:30:07 metasploitable sshd[2107]: Failed password for invalid user oracle from 192.168.56.102 port 40122 ssh2
+Jun 10 14:30:09 metasploitable sshd[2108]: Accepted password for msfadmin from 192.168.56.102 port 40124 ssh2
+Jun 10 14:31:00 metasploitable sshd[2200]: Accepted publickey for root from 10.0.0.5 port 50000 ssh2
+Jun 10 14:32:10 metasploitable sudo:  msfadmin : TTY=pts/0 ; PWD=/home/msfadmin ; USER=root ; COMMAND=/bin/cat /etc/shadow
+Jun 10 14:33:00 metasploitable sshd[2300]: Failed password for alice from 203.0.113.7 port 51000 ssh2
+this line is garbage and must be rejected
