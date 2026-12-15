@@ -65,7 +65,7 @@ e2e: ## Test de bout en bout : pile compose + CLI + dépôt de démonstration
 	./scripts/e2e.sh
 
 sbom: ## SBOM CycloneDX du projet (Syft en conteneur)
-	docker run --rm -v "$(CURDIR):/src:ro" anchore/syft:v1.26.1 scan dir:/src -o cyclonedx-json > sbom.cdx.json
+	docker run --rm -v "$(CURDIR):/src:ro" anchore/syft:v1.57.2 scan dir:/src -o cyclonedx-json > sbom.cdx.json
 
 clean:
 	rm -rf backend/.pytest_cache backend/.coverage cli/.pytest_cache frontend/dist reports

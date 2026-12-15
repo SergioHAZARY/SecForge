@@ -64,12 +64,12 @@ class Settings(BaseSettings):
 
     # Images des scanners (épinglées, surchargeables)
     image_git: str = "alpine/git:v2.47.2"
-    image_semgrep: str = "semgrep/semgrep:1.122.0"
-    image_gitleaks: str = "zricethezav/gitleaks:v8.26.0"
-    image_trivy: str = "aquasec/trivy:0.63.0"
-    image_checkov: str = "bridgecrew/checkov:3.2.437"
-    image_syft: str = "anchore/syft:v1.26.1"
-    image_pip_audit: str = "ghcr.io/secforge/pip-audit:2.9.0"
+    image_semgrep: str = "semgrep/semgrep:1.189.0"
+    image_gitleaks: str = "zricethezav/gitleaks:v8.30.1"
+    image_trivy: str = "aquasec/trivy:0.76.2"
+    image_checkov: str = "bridgecrew/checkov:3.4.15"
+    image_syft: str = "anchore/syft:v1.57.2"
+    image_pip_audit: str = "sergiorb2026/secforge-pip-audit:2.9.0"
     image_npm: str = "node:22.16.0-alpine3.22"
 
     # Observabilité
