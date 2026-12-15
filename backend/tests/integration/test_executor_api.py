@@ -154,6 +154,12 @@ class _SyncOverAsync:
         path = url.replace("http://test", "")
         return asyncio.run_coroutine_threadsafe(self.c.post(path, **kw), self.loop).result(timeout=60)
 
+    def get(self, url: str, **kw):
+        import asyncio
+
+        path = url.replace("http://test", "")
+        return asyncio.run_coroutine_threadsafe(self.c.get(path, **kw), self.loop).result(timeout=60)
+
 
 async def test_remote_exec_program(gh_client, tmp_path, monkeypatch, settings):
     import asyncio
@@ -176,6 +182,7 @@ async def test_remote_exec_program(gh_client, tmp_path, monkeypatch, settings):
         token_provider=lambda aud: GOOD,
         client=_SyncOverAsync(gh_client, asyncio.get_running_loop()),  # type: ignore[arg-type]
     )
+    client.root = "http://test"
     client.base = "http://test/api/v1/executor"
     args = argparse.Namespace(maintenance=True, scan_id=scan_id, limit=2)
     old_root, old_mount, old_net = settings.workspace_root, settings.workspace_mount_type, settings.scanner_network
@@ -216,3 +223,40 @@ def test_oidc_token_requires_actions_env(monkeypatch):
 def test_client_requires_https():
     with pytest.raises(ValueError):
         remote_exec.ExecutorClient("http://evil.example", "aud")
+
+
+def test_wait_ready_survives_sleeping_api():
+    """Hébergeur en veille : 503 HTML puis erreur réseau, puis /healthz JSON => prêt."""
+    answers = iter(
+        [
+            httpx.Response(503, headers={"content-type": "text/html"}, text="Waking up"),
+            httpx.ConnectError("reset"),
+            httpx.Response(200, headers={"content-type": "application/json"}, json={"status": "ok"}),
+        ]
+    )
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers["accept"])
+        item = next(answers)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+    client = remote_exec.ExecutorClient(
+        "https://api.example.test",
+        "aud",
+        token_provider=lambda a: GOOD,
+        client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    client.wait_ready(sleep=lambda s: None)
+    assert len(seen) == 3 and seen[0].startswith("text/html")
+
+    dead = remote_exec.ExecutorClient(
+        "https://api.example.test",
+        "aud",
+        token_provider=lambda a: GOOD,
+        client=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(503))),
+    )
+    with pytest.raises(RuntimeError):
+        dead.wait_ready(timeout=0, sleep=lambda s: None)

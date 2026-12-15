@@ -17,6 +17,7 @@ import os
 import shutil
 import sys
 import tempfile
+import time
 import urllib.parse
 import urllib.request
 import uuid
@@ -51,13 +52,32 @@ class ExecutorClient:
     def __init__(self, api: str, audience: str, token_provider: Any = oidc_token, client: httpx.Client | None = None):
         if not api.startswith("https://") and not api.startswith("http://localhost"):
             raise ValueError("l'URL de l'API doit être en HTTPS")
-        self.base = api.rstrip("/") + get_settings().api_prefix + "/executor"
+        self.root = api.rstrip("/")
+        self.base = self.root + get_settings().api_prefix + "/executor"
         self.audience = audience
         self.token_provider = token_provider
         self.http = client or httpx.Client(timeout=120)
 
     def _headers(self, **extra: str) -> dict[str, str]:
         return {"Authorization": f"Bearer {self.token_provider(self.audience)}", **extra}
+
+    def wait_ready(self, timeout: float = 240, interval: float = 5, sleep: Any = time.sleep) -> None:
+        """Réveille l'API si l'hébergeur l'a mise en veille (page 503 « waking up ») et attend /healthz.
+
+        Le réveil n'est déclenché que par une requête de type navigation : on s'annonce comme un navigateur.
+        """
+        headers = {"Accept": "text/html,application/xhtml+xml,*/*;q=0.8", "User-Agent": "Mozilla/5.0 SecForge-executor"}
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                resp = self.http.get(f"{self.root}/healthz", headers=headers)
+                if resp.status_code == 200 and resp.headers.get("content-type", "").startswith("application/json"):
+                    return
+            except httpx.HTTPError:
+                pass
+            if time.monotonic() >= deadline:
+                raise RuntimeError("API injoignable (toujours en veille ?)")
+            sleep(interval)
 
     def claim(self, scan_id: str | None, limit: int = 2) -> list[dict[str, Any]]:
         body: dict[str, Any] = {"limit": limit}
@@ -125,6 +145,7 @@ async def execute_claimed(item: dict[str, Any], client: ExecutorClient, runner: 
 
 
 async def run(args: argparse.Namespace, client: ExecutorClient, runner: ContainerRunner | None = None) -> int:
+    await asyncio.to_thread(client.wait_ready)
     if args.maintenance:
         report = await asyncio.to_thread(client.maintenance)
         print(f"maintenance : {report}")
