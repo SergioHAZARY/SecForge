@@ -7,6 +7,7 @@
 # workflow, sur ce dépôt et la branche main. Ce dépôt étant public, rien d'identifiant n'est journalisé.
 name: Scan executor
 
+# checkov:skip=CKV_GHA_7: scan_id n'est pas un paramètre de build (aucun artefact produit) ; validé comme UUID strict
 on:
   workflow_dispatch:
     inputs:

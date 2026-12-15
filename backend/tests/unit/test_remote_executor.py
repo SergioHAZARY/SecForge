@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import secrets
 import time
 import uuid
 from types import SimpleNamespace
@@ -173,7 +174,7 @@ def test_oidc_rejects_token_signed_by_another_key(verifier):
 
 
 def test_oidc_rejects_hs256_confusion(verifier):
-    token = jwt.encode({"iss": "x"}, "secret-secret-secret-secret-secret", algorithm="HS256")
+    token = jwt.encode({"iss": "x"}, secrets.token_urlsafe(32), algorithm="HS256")
     with pytest.raises(OIDCError):
         verifier.verify_sync(token)
 
