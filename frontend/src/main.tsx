@@ -16,6 +16,7 @@ import { DirectionProvider } from './context/direction-provider'
 import { FontProvider } from './context/font-provider'
 import { ThemeProvider } from './context/theme-provider'
 // Generated Routes
+import { ApiWakeBanner } from './components/secforge/api-wake-banner'
 import { routeTree } from './routeTree.gen'
 // Polices auto-hébergées (aucun appel à Google Fonts)
 import '@fontsource-variable/inter'
@@ -83,6 +84,7 @@ if (!rootElement.innerHTML) {
           <ThemeProvider>
             <FontProvider>
               <DirectionProvider>
+                <ApiWakeBanner />
                 <RouterProvider router={router} />
               </DirectionProvider>
             </FontProvider>

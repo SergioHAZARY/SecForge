@@ -1,3 +1,6 @@
+import { useEffect } from 'react'
+import { API_ORIGIN } from '@/lib/api'
+import { waitForApi } from '@/lib/api-wake'
 import { SecForgeLogo, LanguageSwitch } from '@/components/secforge/common'
 
 type AuthLayoutProps = {
@@ -5,6 +8,10 @@ type AuthLayoutProps = {
 }
 
 export function AuthLayout({ children }: AuthLayoutProps) {
+  // Réveil anticipé de l'API pendant la saisie des identifiants (hébergement avec mise en veille).
+  useEffect(() => {
+    void waitForApi(API_ORIGIN)
+  }, [])
   return (
     <div className='container grid h-svh max-w-none items-center justify-center'>
       <div className='absolute end-4 top-4'>

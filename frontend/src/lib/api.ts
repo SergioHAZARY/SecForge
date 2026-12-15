@@ -1,7 +1,8 @@
 /* Client HTTP de l'API SecForge : jeton Bearer, langue, rafraîchissement automatique (mono-vol). */
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { useAuthStore } from '@/stores/auth-store'
-import { getLang } from '@/lib/i18n'
+import { waitForApi } from '@/lib/api-wake'
+import { getLang, translate } from '@/lib/i18n'
 import type {
   Alert,
   AlertDetail,
@@ -69,7 +70,14 @@ http.interceptors.response.use(
   (r) => r,
   async (error: AxiosError) => {
     const original = error.config as
-      (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined
+      | (InternalAxiosRequestConfig & { _retry?: boolean; _woken?: boolean })
+      | undefined
+    // API hébergée à part et en veille : erreur réseau sans réponse => réveil, puis une seule relance.
+    // La requête n'a pas atteint l'application (page de veille de l'hébergeur), la relance est sûre.
+    if (API_ORIGIN && !error.response && original && !original._woken) {
+      original._woken = true
+      if (await waitForApi(API_ORIGIN)) return http(original)
+    }
     if (
       error.response?.status === 401 &&
       original &&
@@ -91,6 +99,9 @@ http.interceptors.response.use(
 
 /** Message d'erreur localisé renvoyé par l'API (`detail`), sinon générique. */
 export function apiErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof AxiosError && !error.response && error.code !== 'ERR_CANCELED') {
+    return translate(getLang(), 'api.down')
+  }
   if (error instanceof AxiosError) {
     const detail = (error.response?.data as { detail?: unknown } | undefined)
       ?.detail

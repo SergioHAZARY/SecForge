@@ -7,6 +7,8 @@ import {
   useMemo,
   useState,
 } from 'react'
+import { z } from 'zod'
+import { en as zodEn, fr as zodFr } from 'zod/locales'
 
 export type Lang = 'fr' | 'en'
 
@@ -272,6 +274,11 @@ const fr = {
   'error.generic': 'Une erreur est survenue.',
   'error.forbidden': 'Accès refusé.',
   'error.network': 'Serveur injoignable.',
+  'api.waking': 'Démarrage du serveur…',
+  'api.wakingHint':
+    "L'hébergement gratuit met l'API en veille après 15 min d'inactivité : le réveil prend jusqu'à 90 s. Votre action sera relancée automatiquement.",
+  'api.openWake': 'Ouvrir la page de réveil',
+  'api.down': "Le serveur ne répond pas. Réessayez dans un instant.",
 }
 
 export type MessageKey = keyof typeof fr
@@ -537,6 +544,16 @@ const en: Record<MessageKey, string> = {
   'error.generic': 'Something went wrong.',
   'error.forbidden': 'Access denied.',
   'error.network': 'Server unreachable.',
+  'api.waking': 'Starting the server…',
+  'api.wakingHint':
+    'The free hosting puts the API to sleep after 15 min of inactivity: waking up takes up to 90 s. Your action will be retried automatically.',
+  'api.openWake': 'Open the wake-up page',
+  'api.down': 'The server is not responding. Please try again shortly.',
+}
+
+/** Messages de validation zod dans la langue de l'interface (traductions officielles de zod). */
+export function applyValidationLocale(lang: Lang): void {
+  z.config(lang === 'fr' ? zodFr() : zodEn())
 }
 
 export const DICTIONARIES: Record<Lang, Record<MessageKey, string>> = { fr, en }
@@ -553,6 +570,7 @@ export function detectLang(): Lang {
 }
 
 let currentLang: Lang = typeof window === 'undefined' ? 'fr' : detectLang()
+applyValidationLocale(currentLang)
 
 /** Langue courante, lue par le client HTTP (en-tête Accept-Language). */
 export const getLang = (): Lang => currentLang
@@ -587,6 +605,7 @@ export function I18nProvider({
   const [lang, setLangState] = useState<Lang>(initial ?? currentLang)
   const setLang = useCallback((next: Lang) => {
     currentLang = next
+    applyValidationLocale(next)
     try {
       localStorage.setItem(STORAGE_KEY, next)
     } catch {
