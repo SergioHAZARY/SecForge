@@ -58,8 +58,21 @@ def test_rejected_urls(url: str, reason: str):
     assert exc.value.reason == reason
 
 
-@pytest.mark.parametrize("ip", ["10.0.0.5", "192.168.1.10", "172.16.3.4", "127.0.0.1", "169.254.169.254",
-                                "100.64.0.1", "::1", "fd00::1", "::ffff:10.0.0.1", "0.0.0.0"])
+@pytest.mark.parametrize(
+    "ip",
+    [
+        "10.0.0.5",
+        "192.168.1.10",
+        "172.16.3.4",
+        "127.0.0.1",
+        "169.254.169.254",
+        "100.64.0.1",
+        "::1",
+        "fd00::1",
+        "::ffff:10.0.0.1",
+        "0.0.0.0",
+    ],
+)
 def test_dns_resolving_to_private_address_is_rejected(ip: str):
     with pytest.raises(InvalidRepoUrl) as exc:
         validate_repo_url("https://evil-rebind.example.com/a/b.git", resolver=resolver_for(ip))

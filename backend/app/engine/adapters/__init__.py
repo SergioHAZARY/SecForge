@@ -8,8 +8,16 @@ from app.engine.adapters.trivy import TrivyConfigAdapter, TrivyFsAdapter, TrivyI
 
 ADAPTERS: dict[str, ScannerAdapter] = {
     a.name: a
-    for a in (SemgrepAdapter(), GitleaksAdapter(), TrivyFsAdapter(), TrivyConfigAdapter(), TrivyImageAdapter(),
-              CheckovAdapter(), PipAuditAdapter(), NpmAuditAdapter())
+    for a in (
+        SemgrepAdapter(),
+        GitleaksAdapter(),
+        TrivyFsAdapter(),
+        TrivyConfigAdapter(),
+        TrivyImageAdapter(),
+        CheckovAdapter(),
+        PipAuditAdapter(),
+        NpmAuditAdapter(),
+    )
 }
 
 __all__ = ["ADAPTERS", "ParseError", "ScannerAdapter", "SyftSbom", "Target", "sbom_summary"]

@@ -34,6 +34,7 @@ class NormalizedFinding:
     owasp_labels: list[str] = field(default_factory=list)
     context: str | None = None  # contenu de la ligne de code (hors secrets) pour l'empreinte
     raw_index: int | None = None
+    job: str = ""  # job d'orchestration source (outil + cible) => artefact brut
     tools: list[str] = field(default_factory=list)
     fingerprint: str = ""
 

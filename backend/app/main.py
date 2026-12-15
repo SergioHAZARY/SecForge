@@ -5,19 +5,21 @@ from __future__ import annotations
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from types import ModuleType
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
-from app.api.routes import auth, health, users
+from app.api.routes import auth, findings, health, metrics, projects, reports, scans, soc, users, veille
 from app.core.config import get_settings
 from app.core.errors import install_handlers
 from app.core.logging import setup_logging
 from app.core.security import hash_password
 from app.db.session import get_sessionmaker
 from app.models.user import Role, User
+from app.soc.service import seed_builtin_rules
 
 log = logging.getLogger("secforge")
 MAX_BODY_BYTES = 25 * 1024 * 1024
@@ -46,10 +48,6 @@ async def bootstrap_admin() -> None:
 
 async def _startup_hooks() -> None:
     await bootstrap_admin()
-    try:
-        from app.soc.service import seed_builtin_rules
-    except ImportError:  # pragma: no cover
-        return
     async with get_sessionmaker()() as session:
         await seed_builtin_rules(session)
 
@@ -104,16 +102,8 @@ def create_app() -> FastAPI:
     return app
 
 
-def _api_modules() -> list:  # type: ignore[type-arg]
-    modules = [auth, users]
-    try:
-        from app.api.routes import findings, metrics, projects, reports, scans, soc, veille
-
-        modules += [projects, scans, findings, reports, soc, veille]
-        metrics_module = metrics
-    except ImportError:  # phases précoces
-        return modules
-    return [*modules, metrics_module]
+def _api_modules() -> list[ModuleType]:
+    return [auth, users, projects, scans, findings, reports, soc, veille, metrics]
 
 
 app = create_app() if get_settings().env != "test" else None  # en test, l'app est créée par les fixtures

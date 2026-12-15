@@ -134,8 +134,9 @@ def test_map_severity():
 def test_container_specs_are_hardened(settings, tmp_path):
     ws = Workspace(scan_id=uuid.uuid4(), root=tmp_path)
     for name, adapter in ADAPTERS.items():
-        target = Target("/workspaces/x/src/requirements.txt") if name in ("pip-audit", "npm-audit", "trivy-image") \
-            else None
+        target = (
+            Target("/workspaces/x/src/requirements.txt") if name in ("pip-audit", "npm-audit", "trivy-image") else None
+        )
         spec = adapter.build(ws, settings, target)
         assert spec.user != "0:0" and spec.read_only_rootfs
         assert all(m.read_only for m in spec.mounts if m.target == "/workspaces"), name

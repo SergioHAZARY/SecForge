@@ -57,10 +57,13 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "BLE", "C4", "SIM", "RUF"]
-ignore = ["S101", "B008", "RUF012", "S603", "S607", "RUF001", "RUF002", "RUF003"]
+ignore = ["S101", "B008", "RUF012", "S603", "S607", "RUF001", "RUF002", "RUF003", "UP038"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S105", "S106", "S108"]
+"tests/**" = ["S104", "S105", "S106", "S108"]
+# /tmp désigne ici le tmpfs isolé des conteneurs scanners, pas le /tmp de l'hôte.
+"app/engine/adapters/*" = ["S104", "S108"]
+"app/engine/workspace.py" = ["S108"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -71,5 +74,13 @@ markers = ["e2e: tests de bout en bout nécessitant Docker et le réseau (désac
 addopts = "-m 'not e2e'"
 
 [tool.coverage.run]
+concurrency = ["thread", "greenlet"]
 source = ["app"]
 omit = ["app/worker/*", "app/engine/runner_k8s.py", "app/engine/local_scan.py"]
+
+[tool.mypy]
+python_version = "3.12"
+strict_optional = true
+warn_unused_ignores = false
+check_untyped_defs = true
+ignore_missing_imports = true

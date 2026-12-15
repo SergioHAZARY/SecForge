@@ -11,7 +11,7 @@ import time
 import uuid
 
 from app.core.config import get_settings
-from app.engine.runner import ContainerSpec, RunResult, RunnerError
+from app.engine.runner import ContainerSpec, RunnerError, RunResult
 
 
 class KubernetesRunner:
@@ -33,28 +33,59 @@ class KubernetesRunner:
             vol = f"ws{i}"
             # Les cibles /workspaces/<scan> deviennent des sous-chemins du PVC partagé.
             mounts.append(k.V1VolumeMount(name=vol, mount_path=m.target, read_only=m.read_only))
-            volumes.append(k.V1Volume(name=vol, persistent_volume_claim=k.V1PersistentVolumeClaimVolumeSource(
-                claim_name=self.settings.k8s_workspace_pvc if m.source == self.settings.workspace_volume else m.source)))
+            volumes.append(
+                k.V1Volume(
+                    name=vol,
+                    persistent_volume_claim=k.V1PersistentVolumeClaimVolumeSource(
+                        claim_name=self.settings.k8s_workspace_pvc
+                        if m.source == self.settings.workspace_volume
+                        else m.source
+                    ),
+                )
+            )
         mounts.append(k.V1VolumeMount(name="tmp", mount_path="/tmp"))  # noqa: S108
         volumes.append(k.V1Volume(name="tmp", empty_dir=k.V1EmptyDirVolumeSource(size_limit="1Gi")))
         uid, gid = (int(x) for x in spec.user.split(":"))
         container = k.V1Container(
-            name="tool", image=spec.image, args=spec.args, command=spec.entrypoint, working_dir=spec.workdir,
-            env=[k.V1EnvVar(name=key, value=val) for key, val in spec.env.items()], volume_mounts=mounts,
-            resources=k.V1ResourceRequirements(limits={"memory": spec.mem_limit.replace("g", "Gi"), "cpu": "2"},
-                                               requests={"memory": "256Mi", "cpu": "250m"}),
+            name="tool",
+            image=spec.image,
+            args=spec.args,
+            command=spec.entrypoint,
+            working_dir=spec.workdir,
+            env=[k.V1EnvVar(name=key, value=val) for key, val in spec.env.items()],
+            volume_mounts=mounts,
+            resources=k.V1ResourceRequirements(
+                limits={"memory": spec.mem_limit.replace("g", "Gi"), "cpu": "2"},
+                requests={"memory": "256Mi", "cpu": "250m"},
+            ),
             security_context=k.V1SecurityContext(
-                run_as_non_root=True, run_as_user=uid, run_as_group=gid, allow_privilege_escalation=False,
-                read_only_root_filesystem=spec.read_only_rootfs, capabilities=k.V1Capabilities(drop=["ALL"]),
-                seccomp_profile=k.V1SeccompProfile(type="RuntimeDefault")),
+                run_as_non_root=True,
+                run_as_user=uid,
+                run_as_group=gid,
+                allow_privilege_escalation=False,
+                read_only_root_filesystem=spec.read_only_rootfs,
+                capabilities=k.V1Capabilities(drop=["ALL"]),
+                seccomp_profile=k.V1SeccompProfile(type="RuntimeDefault"),
+            ),
         )
         return k.V1Pod(
-            metadata=k.V1ObjectMeta(name=name, labels={"app.kubernetes.io/part-of": "secforge",
-                                                       "secforge.role": "scanner", "secforge.tool": spec.tool}),
-            spec=k.V1PodSpec(restart_policy="Never", containers=[container], volumes=volumes,
-                             automount_service_account_token=False, enable_service_links=False,
-                             active_deadline_seconds=spec.timeout or self.settings.scan_timeout_seconds,
-                             security_context=k.V1PodSecurityContext(fs_group=gid)),
+            metadata=k.V1ObjectMeta(
+                name=name,
+                labels={
+                    "app.kubernetes.io/part-of": "secforge",
+                    "secforge.role": "scanner",
+                    "secforge.tool": spec.tool,
+                },
+            ),
+            spec=k.V1PodSpec(
+                restart_policy="Never",
+                containers=[container],
+                volumes=volumes,
+                automount_service_account_token=False,
+                enable_service_links=False,
+                active_deadline_seconds=spec.timeout or self.settings.scan_timeout_seconds,
+                security_context=k.V1PodSecurityContext(fs_group=gid),
+            ),
         )
 
     def run(self, spec: ContainerSpec) -> RunResult:

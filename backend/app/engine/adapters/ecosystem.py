@@ -23,10 +23,24 @@ class PipAuditAdapter(ScannerAdapter):
         if target is None:
             raise ValueError("pip-audit requires a requirements file")
         return ContainerSpec(
-            image=settings.image_pip_audit, tool=self.name, mounts=[ws.mount()],
+            image=settings.image_pip_audit,
+            tool=self.name,
+            mounts=[ws.mount()],
             env={"HOME": "/tmp", "PIP_NO_INPUT": "1"},
-            args=["-r", target.path, "--no-deps", "--disable-pip", "-f", "json", "--progress-spinner", "off",
-                  "--desc", "on", "--aliases", "on"],
+            args=[
+                "-r",
+                target.path,
+                "--no-deps",
+                "--disable-pip",
+                "-f",
+                "json",
+                "--progress-spinner",
+                "off",
+                "--desc",
+                "on",
+                "--aliases",
+                "on",
+            ],
         )
 
     def parse(self, raw: str) -> list[NormalizedFinding]:
@@ -43,15 +57,23 @@ class PipAuditAdapter(ScannerAdapter):
                 fixes = v.get("fix_versions") or []
                 # pip-audit ne publie pas de sévérité : HIGH par défaut pour une vulnérabilité avec CVE.
                 sev = Severity.HIGH if any(a.startswith("CVE-") for a in aliases) else Severity.MEDIUM
-                out.append(NormalizedFinding(
-                    tool=self.name, category=self.category, severity=sev, rule_id=v.get("id", ""),
-                    title=f"{v.get('id')} in {dep.get('name')} {dep.get('version')}",
-                    description=(v.get("description") or "")[:4000],
-                    remediation=f"Mettre à jour {dep.get('name')} vers {fixes[0]}." if fixes else "",
-                    file_path="requirements.txt", package=dep.get("name"),
-                    installed_version=dep.get("version"), fixed_version=", ".join(fixes) or None,
-                    aliases=[v.get("id", ""), *aliases], raw_index=idx,
-                ))
+                out.append(
+                    NormalizedFinding(
+                        tool=self.name,
+                        category=self.category,
+                        severity=sev,
+                        rule_id=v.get("id", ""),
+                        title=f"{v.get('id')} in {dep.get('name')} {dep.get('version')}",
+                        description=(v.get("description") or "")[:4000],
+                        remediation=f"Mettre à jour {dep.get('name')} vers {fixes[0]}." if fixes else "",
+                        file_path="requirements.txt",
+                        package=dep.get("name"),
+                        installed_version=dep.get("version"),
+                        fixed_version=", ".join(fixes) or None,
+                        aliases=[v.get("id", ""), *aliases],
+                        raw_index=idx,
+                    )
+                )
                 idx += 1
         return out
 
@@ -67,10 +89,20 @@ class NpmAuditAdapter(ScannerAdapter):
         if target is None:
             raise ValueError("npm-audit requires a lockfile directory")
         return ContainerSpec(
-            image=settings.image_npm, tool=self.name, mounts=[ws.mount()], workdir=target.path,
-            env={"HOME": "/tmp", "npm_config_cache": "/tmp/npm", "npm_config_update_notifier": "false",
-                 "npm_config_fund": "false", "npm_config_ignore_scripts": "true"},
-            entrypoint=["npm"], args=["audit", "--json", "--package-lock-only"], user="1000:1000",
+            image=settings.image_npm,
+            tool=self.name,
+            mounts=[ws.mount()],
+            workdir=target.path,
+            env={
+                "HOME": "/tmp",
+                "npm_config_cache": "/tmp/npm",
+                "npm_config_update_notifier": "false",
+                "npm_config_fund": "false",
+                "npm_config_ignore_scripts": "true",
+            },
+            entrypoint=["npm"],
+            args=["audit", "--json", "--package-lock-only"],
+            user="1000:1000",
         )
 
     def parse(self, raw: str) -> list[NormalizedFinding]:
@@ -92,14 +124,24 @@ class NpmAuditAdapter(ScannerAdapter):
                 fix = info.get("fixAvailable")
                 fixed = f"{fix.get('name')}@{fix.get('version')}" if isinstance(fix, dict) else None
                 cwe = (via.get("cwe") or [None])[0]
-                out.append(NormalizedFinding(
-                    tool=self.name, category=self.category, severity=map_severity(via.get("severity")),
-                    rule_id=ghsa, title=via.get("title") or ghsa,
-                    description=f"Versions affectées : {via.get('range', '?')}",
-                    remediation=f"Mettre à jour vers {fixed}." if fixed else "Mettre à jour la dépendance.",
-                    file_path="package-lock.json", package=via.get("name") or pkg,
-                    installed_version=None, fixed_version=fixed, cwe=cwe,
-                    references=[url] if url else [], aliases=[ghsa], raw_index=idx,
-                ))
+                out.append(
+                    NormalizedFinding(
+                        tool=self.name,
+                        category=self.category,
+                        severity=map_severity(via.get("severity")),
+                        rule_id=ghsa,
+                        title=via.get("title") or ghsa,
+                        description=f"Versions affectées : {via.get('range', '?')}",
+                        remediation=f"Mettre à jour vers {fixed}." if fixed else "Mettre à jour la dépendance.",
+                        file_path="package-lock.json",
+                        package=via.get("name") or pkg,
+                        installed_version=None,
+                        fixed_version=fixed,
+                        cwe=cwe,
+                        references=[url] if url else [],
+                        aliases=[ghsa],
+                        raw_index=idx,
+                    )
+                )
                 idx += 1
         return out

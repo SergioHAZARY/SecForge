@@ -30,10 +30,25 @@ def test_fingerprint_stable_across_line_shift_when_context_known():
 
 
 def test_fingerprint_independent_of_tool_for_dependencies():
-    trivy = nf(tool="trivy-fs", category=Category.dependency, rule_id="CVE-2020-1747", package="PyYAML",
-               installed_version="5.3", severity=Severity.CRITICAL, fixed_version="5.3.1", aliases=["CVE-2020-1747"])
-    pipa = nf(tool="pip-audit", category=Category.dependency, rule_id="PYSEC-2020-96", package="pyyaml",
-              installed_version="5.3", severity=Severity.HIGH, aliases=["GHSA-6757-jp84-gxfx", "CVE-2020-1747"])
+    trivy = nf(
+        tool="trivy-fs",
+        category=Category.dependency,
+        rule_id="CVE-2020-1747",
+        package="PyYAML",
+        installed_version="5.3",
+        severity=Severity.CRITICAL,
+        fixed_version="5.3.1",
+        aliases=["CVE-2020-1747"],
+    )
+    pipa = nf(
+        tool="pip-audit",
+        category=Category.dependency,
+        rule_id="PYSEC-2020-96",
+        package="pyyaml",
+        installed_version="5.3",
+        severity=Severity.HIGH,
+        aliases=["GHSA-6757-jp84-gxfx", "CVE-2020-1747"],
+    )
     assert trivy.fingerprint == pipa.fingerprint
     merged = deduplicate([pipa, trivy])
     assert len(merged) == 1
@@ -96,8 +111,11 @@ def test_gate_states():
 
 
 def test_counts_and_trend():
-    fs = [F(Severity.HIGH, owasp_top10_2021="A03"), F(Severity.LOW, category=Category.iac),
-          F(Severity.HIGH, status=FindingStatus.fixed)]
+    fs = [
+        F(Severity.HIGH, owasp_top10_2021="A03"),
+        F(Severity.LOW, category=Category.iac),
+        F(Severity.HIGH, status=FindingStatus.fixed),
+    ]
     assert agg.severity_counts(fs)["HIGH"] == 1
     assert agg.category_counts(fs)["iac"] == 1
     assert agg.owasp_counts(fs) == {"A03": 1}

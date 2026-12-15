@@ -60,16 +60,26 @@ def destroy_workspace(ws: Workspace) -> None:
 def git_clone_args(repo: ValidatedRepo, ref: str | None, dest: str) -> list[str]:
     """Arguments `git` durcis : protocoles restreints, pas de hooks, pas de redirection, IP épinglée."""
     cfg = [
-        "-c", "protocol.allow=never",
-        "-c", f"protocol.{repo.scheme}.allow=always",
-        "-c", "http.followRedirects=false",
-        "-c", "core.hooksPath=/dev/null",
-        "-c", "core.symlinks=false",
-        "-c", "core.fsmonitor=false",
-        "-c", "submodule.recurse=false",
-        "-c", "credential.helper=",
-        "-c", "advice.detachedHead=false",
-        "-c", "transfer.fsckObjects=true",
+        "-c",
+        "protocol.allow=never",
+        "-c",
+        f"protocol.{repo.scheme}.allow=always",
+        "-c",
+        "http.followRedirects=false",
+        "-c",
+        "core.hooksPath=/dev/null",
+        "-c",
+        "core.symlinks=false",
+        "-c",
+        "core.fsmonitor=false",
+        "-c",
+        "submodule.recurse=false",
+        "-c",
+        "credential.helper=",
+        "-c",
+        "advice.detachedHead=false",
+        "-c",
+        "transfer.fsckObjects=true",
     ]
     if repo.scheme == "https":
         # Anti DNS-rebinding : curl utilise l'adresse validée lors de la soumission.
@@ -85,27 +95,70 @@ def clone_repository(runner: ContainerRunner, ws: Workspace, repo: ValidatedRepo
     """Clone shallow dans le workspace ; renvoie le SHA du commit analysé."""
     s = get_settings()
     env = {"GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_NOSYSTEM": "1", "HOME": "/tmp", "GIT_ALLOW_PROTOCOL": repo.scheme}
-    result = runner.run(ContainerSpec(
-        image=s.image_git, entrypoint=["git"], args=git_clone_args(repo, ref, ws.container_src),
-        mounts=[ws.mount(read_only=False)], env=env, timeout=300, tool="git-clone", mem_limit="1g",
-    ))
+    result = runner.run(
+        ContainerSpec(
+            image=s.image_git,
+            entrypoint=["git"],
+            args=git_clone_args(repo, ref, ws.container_src),
+            mounts=[ws.mount(read_only=False)],
+            env=env,
+            timeout=300,
+            tool="git-clone",
+            mem_limit="1g",
+        )
+    )
     if result.exit_code != 0:
         raise RunnerError(f"git clone failed: {result.stderr.strip()[-500:]}")
     if is_commit_sha(ref):
-        fetch = runner.run(ContainerSpec(
-            image=s.image_git, entrypoint=["git"], tool="git-checkout", env=env, timeout=300,
-            mounts=[ws.mount(read_only=False)], workdir=ws.container_src,
-            args=["-c", "core.hooksPath=/dev/null", "-c", "protocol.allow=never",
-                  "-c", f"protocol.{repo.scheme}.allow=always", "fetch", "--depth", "1", "origin", ref or ""],
-        ))
+        fetch = runner.run(
+            ContainerSpec(
+                image=s.image_git,
+                entrypoint=["git"],
+                tool="git-checkout",
+                env=env,
+                timeout=300,
+                mounts=[ws.mount(read_only=False)],
+                workdir=ws.container_src,
+                args=[
+                    "-c",
+                    "core.hooksPath=/dev/null",
+                    "-c",
+                    "protocol.allow=never",
+                    "-c",
+                    f"protocol.{repo.scheme}.allow=always",
+                    "fetch",
+                    "--depth",
+                    "1",
+                    "origin",
+                    ref or "",
+                ],
+            )
+        )
         if fetch.exit_code != 0:
             raise RunnerError("git fetch of commit failed")
-        runner.run(ContainerSpec(image=s.image_git, entrypoint=["git"], tool="git-checkout", env=env,
-                                 mounts=[ws.mount(read_only=False)], workdir=ws.container_src,
-                                 args=["-c", "core.hooksPath=/dev/null", "checkout", "--detach", "FETCH_HEAD"]))
-    head = runner.run(ContainerSpec(image=s.image_git, entrypoint=["git"], tool="git-rev-parse", env=env,
-                                    mounts=[ws.mount()], workdir=ws.container_src, network="none",
-                                    args=["-c", f"safe.directory={ws.container_src}", "rev-parse", "HEAD"]))
+        runner.run(
+            ContainerSpec(
+                image=s.image_git,
+                entrypoint=["git"],
+                tool="git-checkout",
+                env=env,
+                mounts=[ws.mount(read_only=False)],
+                workdir=ws.container_src,
+                args=["-c", "core.hooksPath=/dev/null", "checkout", "--detach", "FETCH_HEAD"],
+            )
+        )
+    head = runner.run(
+        ContainerSpec(
+            image=s.image_git,
+            entrypoint=["git"],
+            tool="git-rev-parse",
+            env=env,
+            mounts=[ws.mount()],
+            workdir=ws.container_src,
+            network="none",
+            args=["-c", f"safe.directory={ws.container_src}", "rev-parse", "HEAD"],
+        )
+    )
     sha = head.stdout.strip()
     enforce_size_limit(ws)
     return sha if len(sha) == 40 else None

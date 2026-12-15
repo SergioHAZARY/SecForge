@@ -8,8 +8,8 @@ from pathlib import Path
 
 from app.engine.orchestrator import run_pipeline
 from app.engine.runner import ContainerSpec, FakeRunner, RunResult
-from app.engine.workspace import Workspace, clone_repository, destroy_workspace
 from app.engine.url_validation import validate_repo_url
+from app.engine.workspace import Workspace, clone_repository, destroy_workspace
 from app.models.finding import Category
 
 FIX = Path(__file__).parent.parent / "fixtures" / "scanners"
@@ -58,8 +58,17 @@ async def test_full_pipeline(tmp_path):
 
     result = await run_pipeline(ws, runner, cb)
     tools = {r.tool for r in result.tool_runs}
-    assert {"semgrep", "gitleaks", "trivy-fs", "syft", "checkov", "trivy-config",
-            "pip-audit:requirements.txt", "npm-audit:.", "trivy-image:python:3.7"} <= tools
+    assert {
+        "semgrep",
+        "gitleaks",
+        "trivy-fs",
+        "syft",
+        "checkov",
+        "trivy-config",
+        "pip-audit:requirements.txt",
+        "npm-audit:.",
+        "trivy-image:python:3.7",
+    } <= tools
     assert all(r.status == "success" for r in result.tool_runs), [(r.tool, r.error) for r in result.tool_runs]
     cats = {f.category for f in result.findings}
     assert cats == {Category.sast, Category.secret, Category.dependency, Category.iac, Category.image}

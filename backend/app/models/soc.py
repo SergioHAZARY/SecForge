@@ -83,6 +83,14 @@ class LogEvent(IdMixin, Base):
     project_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("projects.id", ondelete="SET NULL"))
     batch_id: Mapped[uuid.UUID | None] = mapped_column(default=None, index=True)
 
+    _TOP = frozenset({"source", "category", "host", "src_ip", "user", "action", "outcome", "message", "timestamp"})
+
+    def get(self, path: str) -> Any:
+        """Accès aux champs pour le moteur de règles (même contrat que soc.parsers.ParsedEvent)."""
+        if path.startswith("fields."):
+            return (self.fields or {}).get(path[7:])
+        return getattr(self, path) if path in self._TOP else (self.fields or {}).get(path)
+
 
 class Alert(IdMixin, Base):
     __tablename__ = "alerts"
@@ -128,6 +136,10 @@ class Incident(IdMixin, Base):
     phase: Mapped[Phase] = mapped_column(Enum(Phase, native_enum=False, length=20), default=Phase.identification)
     tlp: Mapped[str] = mapped_column(String(12), default="AMBER")
     tier: Mapped[int] = mapped_column(default=2)
+    # « alert » si l'incident provient d'une alerte, « manual » s'il a été déclaré sans détection
+    # (compté comme faux négatif dans la matrice de confusion).
+    detection_source: Mapped[str] = mapped_column(String(12), default="alert")
+    playbook: Mapped[str] = mapped_column(String(60), default="generic")
     mitre_techniques: Mapped[list[str]] = mapped_column(JSON, default=list)
     assigned_to: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

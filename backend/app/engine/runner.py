@@ -83,6 +83,7 @@ class DockerRunner:
             self.client.images.pull(image)
 
     def run(self, spec: ContainerSpec) -> RunResult:
+        import requests
         from docker.types import Mount as DockerMount
 
         s = self.settings
@@ -118,7 +119,7 @@ class DockerRunner:
             try:
                 result = container.wait(timeout=spec.timeout or s.scan_timeout_seconds)
                 exit_code = int(result.get("StatusCode", 1))
-            except Exception:  # requests.ReadTimeout et assimilés
+            except (requests.exceptions.ReadTimeout, requests.exceptions.ConnectionError):
                 timed_out = True
                 exit_code = 124
                 container.kill()

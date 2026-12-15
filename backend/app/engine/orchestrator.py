@@ -60,8 +60,12 @@ class _Job:
 
 
 def plan_jobs(ws: Workspace, det: Detection, settings: Settings) -> list[_Job]:
-    jobs = [_Job("semgrep", ADAPTERS["semgrep"]), _Job("gitleaks", ADAPTERS["gitleaks"]),
-            _Job("trivy-fs", ADAPTERS["trivy-fs"]), _Job("syft", SyftSbom())]
+    jobs = [
+        _Job("semgrep", ADAPTERS["semgrep"]),
+        _Job("gitleaks", ADAPTERS["gitleaks"]),
+        _Job("trivy-fs", ADAPTERS["trivy-fs"]),
+        _Job("syft", SyftSbom()),
+    ]
     for req in det.requirements:
         rel = req.relative_to(ws.src).as_posix()
         jobs.append(_Job(f"pip-audit:{rel}", ADAPTERS["pip-audit"], Target(ws.container_path(req), rel)))
@@ -105,7 +109,8 @@ def enrich_npm_versions(src: Path, findings: list[NormalizedFinding]) -> None:
             cache[f.file_path] = lock
         pkg = (lock.get("packages") or {}).get(f"node_modules/{f.package}") or {}
         f.installed_version = pkg.get("version") or ((lock.get("dependencies") or {}).get(f.package) or {}).get(
-            "version")
+            "version"
+        )
 
 
 async def run_pipeline(
@@ -116,7 +121,7 @@ async def run_pipeline(
     detection: Detection | None = None,
 ) -> PipelineResult:
     settings = settings or get_settings()
-    det = detection or await asyncio.to_thread(detect, ws.src)
+    det: Detection = detection if detection is not None else await asyncio.to_thread(detect, ws.src)
     jobs = plan_jobs(ws, det, settings)
     result = PipelineResult(ecosystems=sorted(det.ecosystems))
     sem = asyncio.Semaphore(settings.max_parallel_scanners)
@@ -129,8 +134,13 @@ async def run_pipeline(
         adapter = job.adapter
         category = getattr(adapter, "category", None)
         spec = adapter.build(ws, settings, job.target)
-        report = ToolRunReport(tool=job.key, category=category.value if category else "sbom", image=spec.image,
-                               status="running", target=job.target.label if job.target else None)
+        report = ToolRunReport(
+            tool=job.key,
+            category=category.value if category else "sbom",
+            image=spec.image,
+            status="running",
+            target=job.target.label if job.target else None,
+        )
         async with sem:
             report.started_at = datetime.now(UTC)
             await _notify(report)
@@ -150,6 +160,7 @@ async def run_pipeline(
                     _fix_paths(findings, job)
                     for f in findings:
                         f.context = f.context or read_context(ws.src, f)
+                        f.job = job.key
                     result.findings.extend(findings)
                     report.findings_count = len(findings)
                     result.raw_outputs[job.key] = json.loads(run.stdout) if run.stdout.strip() else None
