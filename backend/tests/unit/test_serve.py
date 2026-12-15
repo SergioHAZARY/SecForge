@@ -36,4 +36,3 @@ def test_run_migrations_creates_schema(tmp_path, monkeypatch):
     tables = {r[0] for r in sqlite3.connect(db).execute("select name from sqlite_master where type='table'")}
     assert {"users", "scans", "findings", "incidents", "alembic_version"} <= tables
     run_migrations()  # idempotent
-
