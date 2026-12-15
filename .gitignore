@@ -38,3 +38,4 @@ frontend/dist/
 reports/
 *.log
 deploy/monitoring/metrics_token
+secforge.bundle

@@ -68,9 +68,10 @@ export function LanguageSwitch() {
 
 /** En-tête standard des pages authentifiées (recherche, langue, thème, profil). */
 export function AppHeader() {
+  const { t } = useI18n()
   return (
     <Header fixed>
-      <Search />
+      <Search placeholder={t('common.search')} />
       <div className='ms-auto flex items-center gap-2'>
         <LanguageSwitch />
         <ThemeSwitch />

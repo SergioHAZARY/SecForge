@@ -1,0 +1,7 @@
+# Fins de ligne LF partout (scripts exécutés dans des conteneurs Linux), CRLF pour PowerShell
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.gif binary
+*.jpg binary
+*.woff2 binary
