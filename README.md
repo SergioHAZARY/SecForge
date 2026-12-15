@@ -19,6 +19,9 @@ mini-DefectDojo / mini-GitHub Advanced Security, doublé d'un SOC N1/N2/N3 align
 | **CLI** | `secforge scan|report|status|findings|login|soc ingest`, codes de sortie pour la CI |
 | **Livraison** | images distroless non-root signées (cosign), SBOM attesté, pipeline GitHub Actions avec self-scan, déploiement continu, Terraform (AWS) et Helm (K8s), Prometheus/Grafana |
 
+Instance personnelle en ligne (gratuite) : **https://secforge-cybsec.web.app** — interface Firebase Hosting,
+API sur SnapDeploy, base Supabase, scanners exécutés par GitHub Actions (voir [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#4-hébergement-gratuit-sans-carte-bancaire-instance-en-production)).
+
 ## Démarrage rapide (Docker uniquement)
 
 ```sh

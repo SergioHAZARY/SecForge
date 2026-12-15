@@ -77,7 +77,43 @@ Désormais, chaque `git push` sur `main` : tests → self-scan → images signé
 (`cosign verify`, identité = ce workflow) → `deploy/compose/deploy.sh` (pull, migrations, `up --wait`,
 **rollback automatique** vers la version précédente si les healthchecks échouent).
 
-## 4. Hébergement gratuit : Oracle Cloud « Always Free » (recommandé)
+## 4. Hébergement gratuit sans carte bancaire (instance en production)
+
+```mermaid
+flowchart LR
+  B[Navigateur] -->|HTTPS| F[Firebase Hosting<br/>secforge-cybsec.web.app<br/>SPA + CSP]
+  B -->|HTTPS /api, CORS| A[SnapDeploy<br/>conteneur secforge-backend<br/>FastAPI, $PORT]
+  A -->|Session pooler TLS| D[(Supabase Postgres<br/>RLS, aucun droit anon)]
+  G[GitHub Actions<br/>scan-executor.yml] -->|OIDC GitHub| A
+  G -->|Docker : clone + scanners| G
+```
+
+| Rôle | Service (offre gratuite) | Réglages |
+|---|---|---|
+| Interface | Firebase Hosting (Spark) | publiée par le job `hosting` du pipeline ; secret `FIREBASE_SERVICE_ACCOUNT`, variable `SECFORGE_API_ORIGIN` |
+| API | SnapDeploy (512 Mo, veille après 15 min, 100 h/mois) | image `sergiorb2026/secforge-backend:latest`, port 8000 |
+| Base | Supabase (Postgres) | URI « Session pooler » (IPv4) ; migration 0003 = RLS + révocation `anon`/`authenticated` |
+| Scanners | GitHub Actions (`scan-executor.yml`) | variable `SECFORGE_API_URL` ; cron 10 min, ou immédiat avec `SECFORGE_GITHUB_DISPATCH_TOKEN` |
+
+Variables d'environnement de l'API (SnapDeploy) :
+
+| Variable | Valeur | Secret |
+|---|---|---|
+| `SECFORGE_ENV` | `prod` | |
+| `SECFORGE_EXECUTOR` | `github` | |
+| `SECFORGE_MIGRATE_ON_STARTUP` | `true` | |
+| `SECFORGE_CORS_ORIGINS` | `["https://secforge-cybsec.web.app","https://secforge-cybsec.firebaseapp.com"]` | |
+| `SECFORGE_RATE_LIMIT_STORAGE` | `memory://` (une seule instance) | |
+| `SECFORGE_REGISTRATION_ALLOWED_EMAILS` | `["votre@adresse"]` : seule cette adresse peut s'inscrire (et devient admin) | |
+| `FORWARDED_ALLOW_IPS` | `*` (proxy de la plateforme) | |
+| `SECFORGE_DATABASE_URL` | URI Supabase `postgresql://…pooler.supabase.com:5432/postgres` (acceptée telle quelle) | **oui** |
+| `SECFORGE_JWT_SECRET` | ≥ 32 caractères aléatoires | **oui** |
+| `SECFORGE_GITHUB_DISPATCH_TOKEN` | jeton fine-grained « Actions: read & write » sur le dépôt (optionnel) | **oui** |
+
+Mise à jour : chaque `git push` republie l'interface (Firebase) et l'image ; sur SnapDeploy, un redéploiement
+du conteneur (bouton « Retry » ou modification des variables) récupère la nouvelle image `latest`.
+
+## 5. Hébergement gratuit : Oracle Cloud « Always Free » (VM, carte requise)
 
 Coût : **0 €**. La VM ARM Ampere A1 de l'offre Always Free (2 OCPU / 12 Go de RAM depuis juin 2026,
 200 Go de disque) fait tourner toute la pile, scanners compris. Les images sont publiées en amd64 **et** arm64.
@@ -101,7 +137,7 @@ Coût : **0 €**. La VM ARM Ampere A1 de l'offre Always Free (2 OCPU / 12 Go de
 Option : avec un domaine géré par Cloudflare (offre gratuite), placez le proxy Cloudflare devant la VM
 (DNS « proxied ») pour le cache et la protection DDoS ; gardez le mode SSL « Full (strict) ».
 
-## 5. VM AWS avec Terraform
+## 6. VM AWS avec Terraform
 
 ```sh
 cd infra/terraform
@@ -113,7 +149,7 @@ Crée : VPC dédié + flow logs chiffrés (KMS), groupe de sécurité 443 unique
 EBS chiffré, accès d'administration par **SSM Session Manager** (aucun port SSH), cloud-init qui installe
 Docker, ufw et Caddy (TLS automatique). Pointez ensuite le DNS du domaine vers l'IP élastique (`terraform output`).
 
-## 6. Kubernetes (Helm)
+## 7. Kubernetes (Helm)
 
 ```sh
 helm upgrade --install secforge deploy/helm/secforge -n secforge --create-namespace \
@@ -127,7 +163,7 @@ helm upgrade --install secforge deploy/helm/secforge -n secforge --create-namesp
 - Secrets : `existingSecret` (créé par SealedSecrets / External Secrets) recommandé.
 - `monitoring.serviceMonitor.enabled=true` avec kube-prometheus-stack ; le dashboard Grafana est livré en ConfigMap.
 
-## 7. Vérifier une image publiée
+## 8. Vérifier une image publiée
 
 ```sh
 cosign verify ghcr.io/sergiohazary/secforge-backend:<version> \
