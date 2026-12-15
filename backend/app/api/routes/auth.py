@@ -73,6 +73,9 @@ async def register(data: RegisterIn, request: Request, session: SessionDep) -> U
     if not s.allow_registration:
         raise AppError(403, "registration_closed")
     email = data.email.lower()
+    # Instance personnelle : inscription réservée aux adresses listées (comparaison insensible à la casse).
+    if s.registration_allowed_emails and email not in {e.lower() for e in s.registration_allowed_emails}:
+        raise AppError(403, "registration_closed")
     errors = password_policy_errors(data.password, email)
     if errors:
         raise AppError(422, errors[0])

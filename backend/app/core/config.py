@@ -32,6 +32,8 @@ class Settings(BaseSettings):
 
     # Comptes
     allow_registration: bool = True
+    # Si non vide, seules ces adresses peuvent s'inscrire (instance personnelle exposée sur Internet).
+    registration_allowed_emails: list[str] = []
     bootstrap_admin_email: str | None = None
     bootstrap_admin_password: SecretStr | None = None
     password_min_length: int = 12

@@ -173,7 +173,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID || 'secforge-cybsec' }}
       API_ORIGIN: ${{ vars.SECFORGE_API_ORIGIN }}
     steps:
       - name: Firebase configuré ?
@@ -214,7 +214,7 @@ jobs:
         if: steps.cfg.outputs.enabled == 'true'
         with:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          projectId: ${{ vars.FIREBASE_PROJECT_ID }}
+          projectId: ${{ vars.FIREBASE_PROJECT_ID || 'secforge-cybsec' }}
           channelId: live
 
   release:

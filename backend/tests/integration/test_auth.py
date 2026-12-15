@@ -133,3 +133,11 @@ async def test_security_headers(client):
     assert r.headers["x-content-type-options"] == "nosniff"
     assert r.headers["x-frame-options"] == "DENY"
     assert "default-src 'none'" in r.headers["content-security-policy"]
+
+
+async def test_registration_restricted_to_allowed_emails(client, settings, monkeypatch):
+    monkeypatch.setattr(settings, "registration_allowed_emails", ["Owner@SecForge.io"])
+    r = await client.post("/api/v1/auth/register", json={"email": "intrus@secforge.io", "password": STRONG_PASSWORD})
+    assert r.status_code == 403
+    r = await client.post("/api/v1/auth/register", json={"email": "owner@secforge.io", "password": STRONG_PASSWORD})
+    assert r.status_code == 201 and r.json()["role"] == "admin"
