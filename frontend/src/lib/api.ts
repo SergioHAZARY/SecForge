@@ -18,6 +18,7 @@ import type {
   PlaybookView,
   Project,
   ProjectDetail,
+  Remediation,
   Scan,
   ScanDetail,
   SocMetrics,
@@ -30,7 +31,10 @@ import type {
  * Origine de l'API. Vide (défaut) : même origine, derrière le proxy nginx (docker compose, Helm).
  * Renseignée au build (VITE_API_ORIGIN) quand l'interface est servie séparément, ex. Firebase Hosting.
  */
-export const API_ORIGIN = (import.meta.env.VITE_API_ORIGIN ?? '').replace(/\/+$/, '')
+export const API_ORIGIN = (import.meta.env.VITE_API_ORIGIN ?? '').replace(
+  /\/+$/,
+  ''
+)
 export const API_BASE = `${API_ORIGIN}/api/v1`
 
 export const http = axios.create({ baseURL: API_BASE, timeout: 60_000 })
@@ -99,7 +103,11 @@ http.interceptors.response.use(
 
 /** Message d'erreur localisé renvoyé par l'API (`detail`), sinon générique. */
 export function apiErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof AxiosError && !error.response && error.code !== 'ERR_CANCELED') {
+  if (
+    error instanceof AxiosError &&
+    !error.response &&
+    error.code !== 'ERR_CANCELED'
+  ) {
     return translate(getLang(), 'api.down')
   }
   if (error instanceof AxiosError) {
@@ -193,6 +201,16 @@ export const api = {
         justification,
         expires_at: expires_at || null,
       })
+      .then((r) => r.data),
+  createRemediation: (scanId: string, finding_ids?: string[]) =>
+    http
+      .post<Remediation>(`/scans/${scanId}/remediations`, {
+        finding_ids: finding_ids ?? null,
+      })
+      .then((r) => r.data),
+  remediations: (scanId: string) =>
+    http
+      .get<Remediation[]>(`/scans/${scanId}/remediations`)
       .then((r) => r.data),
   downloadReport: (scanId: string, format: 'json' | 'sarif' | 'html' | 'pdf') =>
     download(

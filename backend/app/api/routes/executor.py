@@ -13,7 +13,7 @@ import asyncio
 import logging
 import uuid
 from datetime import timedelta
-from typing import Annotated
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -27,6 +27,7 @@ from app.core.github_oidc import ExecutorIdentity, GitHubOIDCVerifier, OIDCError
 from app.db.base import utcnow
 from app.engine import remote
 from app.engine.service import complete_scan, tool_run_rows
+from app.models.remediation import Remediation, RemediationStatus
 from app.models.scan import Scan, ScanStatus
 
 log = logging.getLogger("secforge.executor")
@@ -66,6 +67,26 @@ class ClaimedScan(BaseModel):
 
 class FailRequest(BaseModel):
     error: str = Field(min_length=1, max_length=2000)
+
+
+class RemediationClaimRequest(BaseModel):
+    remediation_id: uuid.UUID
+
+
+class RemediationClaim(BaseModel):
+    id: uuid.UUID
+    scan_id: uuid.UUID
+    repo_url: str
+    scan_url: str | None
+    items: list[dict[str, Any]]
+
+
+class RemediationReport(BaseModel):
+    status: Literal["completed", "no_changes", "failed"]
+    branch: str | None = Field(default=None, max_length=120, pattern=r"^secforge/fix-[0-9a-f]{8}$")
+    pr_url: str | None = Field(default=None, max_length=300, pattern=r"^https://github\.com/[\w.-]+/[\w.-]+/pull/\d+$")
+    summary: dict[str, list[dict[str, str]]] = Field(default_factory=dict)
+    error: str | None = Field(default=None, max_length=1000)
 
 
 class MaintenanceReport(BaseModel):
@@ -127,6 +148,55 @@ async def submit_failure(scan_id: uuid.UUID, body: FailRequest, session: Session
     scan.status = ScanStatus.failed
     scan.error = body.error
     scan.finished_at = utcnow()
+    await session.commit()
+
+
+@router.post("/remediations/claim", response_model=RemediationClaim | None)
+async def claim_remediation(
+    body: RemediationClaimRequest, session: SessionDep, identity: Executor
+) -> RemediationClaim | None:
+    remediation = await session.scalar(
+        select(Remediation)
+        .where(Remediation.id == body.remediation_id, Remediation.status == RemediationStatus.queued)
+        .with_for_update(skip_locked=True)
+    )
+    if remediation is None:
+        return None
+    scan = await session.get(Scan, remediation.scan_id)
+    if scan is None:
+        return None
+    remediation.status = RemediationStatus.running
+    remediation.started_at = utcnow()
+    await session.commit()
+    ui = next((o for o in get_settings().cors_origins if o.startswith("https://")), None)
+    return RemediationClaim(
+        id=remediation.id,
+        scan_id=scan.id,
+        repo_url=scan.repo_url,
+        scan_url=f"{ui}/scans/{scan.id}" if ui else None,
+        items=remediation.items,
+    )
+
+
+@router.post("/remediations/{remediation_id}/result", status_code=204, response_class=Response, response_model=None)
+async def remediation_result(
+    remediation_id: uuid.UUID, body: RemediationReport, session: SessionDep, identity: Executor
+) -> None:
+    remediation = await session.get(Remediation, remediation_id)
+    if remediation is None:
+        raise AppError(404, "not_found")
+    if remediation.status != RemediationStatus.running:
+        raise AppError(409, "scan_not_running")
+    remediation.status = RemediationStatus(body.status)
+    remediation.branch = body.branch
+    remediation.pr_url = body.pr_url if body.status == "completed" else None
+    remediation.summary = {
+        k: [{kk: str(vv)[:300] for kk, vv in entry.items()} for entry in v[:500]]
+        for k, v in body.summary.items()
+        if k in ("applied", "skipped")
+    }
+    remediation.error = body.error
+    remediation.finished_at = utcnow()
     await session.commit()
 
 

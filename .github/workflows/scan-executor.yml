@@ -1,6 +1,8 @@
 # Exécuteur de scans SecForge pour les hébergements sans Docker (API en mode SECFORGE_EXECUTOR=github).
 #
 # - workflow_dispatch : lancé par l'API à la soumission d'un scan (si SECFORGE_GITHUB_DISPATCH_TOKEN est défini) ;
+# - workflow_dispatch avec remediation_id : correction automatique (PR) demandée depuis le tableau de bord ;
+#                       le jeton d'écriture vit dans le secret SECFORGE_FIX_TOKEN, jamais dans SecForge ;
 # - schedule          : une fois par jour : rattrape les scans en attente, applique les règles SOC à fenêtre
 #                       et maintient la base gratuite active. Volontairement rare : chaque appel réveille
 #                       l'API, dont l'hébergement gratuit est limité en heures (SnapDeploy : 100 h/mois).
@@ -8,12 +10,16 @@
 # workflow, sur ce dépôt et la branche main. Ce dépôt étant public, rien d'identifiant n'est journalisé.
 name: Scan executor
 
-# checkov:skip=CKV_GHA_7: scan_id n'est pas un paramètre de build (aucun artefact produit) ; validé comme UUID strict
+# checkov:skip=CKV_GHA_7: scan_id / remediation_id ne sont pas des paramètres de build (aucun artefact produit) ; validé comme UUID strict
 on:
   workflow_dispatch:
     inputs:
       scan_id:
         description: "Identifiant du scan (UUID) ; vide = tous les scans en attente"
+        required: false
+        type: string
+      remediation_id:
+        description: "Identifiant de la correction automatique (UUID)"
         required: false
         type: string
   schedule:
@@ -24,7 +30,7 @@ permissions:
   id-token: write # jeton OIDC présenté à l'API SecForge
 
 concurrency:
-  group: scan-executor-${{ inputs.scan_id || 'cron' }}
+  group: scan-executor-${{ inputs.remediation_id || inputs.scan_id || 'cron' }}
   cancel-in-progress: false
 
 env:
@@ -45,13 +51,16 @@ jobs:
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Valider l'entrée
-        if: steps.cfg.outputs.enabled == 'true' && inputs.scan_id != ''
+      - name: Valider les entrées
+        if: steps.cfg.outputs.enabled == 'true'
         env:
           SCAN_ID: ${{ inputs.scan_id }}
+          REMEDIATION_ID: ${{ inputs.remediation_id }}
         run: |
-          echo "$SCAN_ID" | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' \
-            || { echo "::error::scan_id invalide"; exit 1; }
+          uuid='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+          for v in "$SCAN_ID" "$REMEDIATION_ID"; do
+            [ -z "$v" ] || echo "$v" | grep -Eq "$uuid" || { echo "::error::identifiant invalide"; exit 1; }
+          done
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         if: steps.cfg.outputs.enabled == 'true'
         with: { persist-credentials: false }
@@ -63,7 +72,7 @@ jobs:
         working-directory: backend
         run: uv sync --frozen --no-dev
       - name: Exécuter les scans
-        if: steps.cfg.outputs.enabled == 'true'
+        if: steps.cfg.outputs.enabled == 'true' && inputs.remediation_id == ''
         working-directory: backend
         env:
           SCAN_ID: ${{ inputs.scan_id }}
@@ -76,3 +85,13 @@ jobs:
           [ -n "$SCAN_ID" ] && args+=(--scan-id "$SCAN_ID")
           [ "$EVENT" = "schedule" ] && args+=(--maintenance)
           uv run --frozen python -m app.engine.remote_exec "${args[@]}"
+      - name: Correction automatique (pull request)
+        if: steps.cfg.outputs.enabled == 'true' && inputs.remediation_id != ''
+        working-directory: backend
+        env:
+          REMEDIATION_ID: ${{ inputs.remediation_id }}
+          SECFORGE_FIX_TOKEN: ${{ secrets.SECFORGE_FIX_TOKEN }}
+        run: |
+          export SECFORGE_JWT_SECRET="$(openssl rand -hex 32)"
+          export SECFORGE_LOG_LEVEL=WARNING
+          uv run --frozen python -m app.remediation.run --api "$SECFORGE_API_URL" --remediation-id "$REMEDIATION_ID"

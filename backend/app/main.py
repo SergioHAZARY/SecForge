@@ -21,6 +21,7 @@ from app.api.routes import (
     health,
     metrics,
     projects,
+    remediations,
     reports,
     scans,
     soc,
@@ -130,7 +131,7 @@ def create_app() -> FastAPI:
 
 
 def _api_modules() -> list[ModuleType]:
-    return [auth, users, projects, scans, findings, reports, soc, veille, metrics, executor]
+    return [auth, users, projects, scans, findings, reports, soc, veille, metrics, executor, remediations]
 
 
 app = create_app() if get_settings().env != "test" else None  # en test, l'app est créée par les fixtures

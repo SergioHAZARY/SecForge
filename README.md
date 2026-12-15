@@ -13,6 +13,7 @@ mini-DefectDojo / mini-GitHub Advanced Security, doublé d'un SOC N1/N2/N3 align
 | **Scanners** | Semgrep (SAST) · Gitleaks (secrets) · Trivy fs/config/image · pip-audit · npm audit · Checkov (IaC) · Syft → SBOM CycloneDX |
 | **Résultats** | modèle de finding normalisé, empreinte stable, dédup inter-outils, OWASP Top 10 2021, score 0-100, gates *Passed/Warning/Failed/Blocked/Exception*, tendance nouveaux/résolus/persistants |
 | **Triage** | faux positif / risque accepté (avec échéance) / corrigé, justification obligatoire, piste d'audit, décisions héritées par les scans suivants |
+| **Correction automatique** | bouton « Corriger automatiquement » : GitHub Actions ouvre une pull request sur le dépôt (dépendances npm/pip, actions épinglées par SHA, cooldown Dependabot) — voir [docs/REMEDIATION.md](docs/REMEDIATION.md) |
 | **Exports** | JSON · SARIF 2.1.0 (GitHub Code Scanning) · HTML · PDF · SBOM CycloneDX |
 | **SOC** | ingestion de journaux (auth.log, Apache/Nginx, iptables, Sysmon, ECS), 20 règles Sigma-lite, alertes N1, incidents N2 (NIST 800-61, playbooks, IoC, chronologie), règles & threat hunting N3, matrice de confusion, MTTA/MTTR, couverture ATT&CK, veille CISA KEV |
 | **Interface** | React (template shadcn-admin), **mode sombre**, **FR/EN**, temps quasi réel |
@@ -73,6 +74,7 @@ docs/      architecture, sécurité, déploiement & CI/CD, SOC, captures
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — composants, flux d'un scan, modèle de données, choix techniques
 - [SECURITY.md](SECURITY.md) — modèle de menace, contrôles, signalement de vulnérabilité
+- [docs/REMEDIATION.md](docs/REMEDIATION.md) — correction automatique par pull request (mise en place du jeton)
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — compose, CI/CD GitHub Actions + Docker Hub, déploiement continu, Terraform, Helm
 - [docs/SOC.md](docs/SOC.md) — niveaux N1/N2/N3, règles de détection, playbooks, métriques
 

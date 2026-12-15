@@ -111,6 +111,7 @@ class FindingOut(BaseModel):
     last_seen: datetime
     status: FindingStatus
     raw_ref: str | None
+    fix_kind: str | None = None
 
 
 class FindingPage(BaseModel):
@@ -143,3 +144,24 @@ class TriageIn(BaseModel):
     status: FindingStatus
     justification: str = Field(default="", max_length=2000)
     expires_at: datetime | None = None
+
+
+class RemediationCreate(BaseModel):
+    # Vide : tous les findings corrigeables (ouverts ou triés) de l'analyse.
+    finding_ids: list[uuid.UUID] | None = Field(default=None, max_length=500)
+
+
+class RemediationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    scan_id: uuid.UUID
+    status: str
+    items: list[dict[str, Any]]
+    branch: str | None
+    pr_url: str | None
+    summary: dict[str, Any]
+    error: str | None
+    created_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None

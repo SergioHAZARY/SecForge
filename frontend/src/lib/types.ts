@@ -152,6 +152,34 @@ export interface Finding {
   last_seen: string
   status: FindingStatus
   raw_ref: string | null
+  /** Type de correction automatique possible (null : correction manuelle). */
+  fix_kind: FixKind | null
+}
+
+export type FixKind =
+  'npm_audit_fix' | 'pip_pin' | 'gha_pin' | 'dependabot_cooldown'
+export type RemediationStatus =
+  'queued' | 'running' | 'completed' | 'no_changes' | 'failed'
+
+export interface RemediationEntry {
+  finding_id: string
+  kind: FixKind
+  detail?: string
+  reason?: string
+}
+
+export interface Remediation {
+  id: string
+  scan_id: string
+  status: RemediationStatus
+  items: (RemediationEntry & { title: string; file_path: string | null })[]
+  branch: string | null
+  pr_url: string | null
+  summary: { applied?: RemediationEntry[]; skipped?: RemediationEntry[] }
+  error: string | null
+  created_at: string
+  started_at: string | null
+  finished_at: string | null
 }
 
 export interface FindingAudit {

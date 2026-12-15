@@ -70,6 +70,14 @@ class Finding(IdMixin, Base):
     )
     raw_ref: Mapped[str | None] = mapped_column(String(120), default=None)
 
+    @property
+    def fix_kind(self) -> str | None:
+        """Type de correction automatique possible pour ce finding (None : remédiation manuelle)."""
+        from app.remediation.planner import fix_kind
+
+        kind = fix_kind(self)
+        return kind.value if kind else None
+
 
 class TriageDecision(IdMixin, Base):
     """Décision de triage persistante par (projet, fingerprint) : héritée par les scans suivants."""

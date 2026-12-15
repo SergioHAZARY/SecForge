@@ -101,6 +101,20 @@ class ExecutorClient:
         )
         resp.raise_for_status()
 
+    def remediation_claim(self, remediation_id: str) -> dict[str, Any] | None:
+        resp = self.http.post(
+            f"{self.base}/remediations/claim", json={"remediation_id": remediation_id}, headers=self._headers()
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        return dict(data) if data else None
+
+    def remediation_result(self, remediation_id: str, payload: dict[str, Any]) -> None:
+        resp = self.http.post(
+            f"{self.base}/remediations/{remediation_id}/result", json=payload, headers=self._headers()
+        )
+        resp.raise_for_status()
+
     def maintenance(self) -> dict[str, Any]:
         resp = self.http.post(f"{self.base}/maintenance", headers=self._headers())
         resp.raise_for_status()

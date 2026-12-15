@@ -29,7 +29,14 @@ async def _get_pool():  # type: ignore[no-untyped-def]
 
 
 async def dispatch_github(scan_id: uuid.UUID, settings: Settings, client: httpx.AsyncClient | None = None) -> bool:
-    """Déclenche le workflow exécuteur ; un échec n'est pas bloquant (le cron rattrape)."""
+    """Déclenche le workflow exécuteur pour un scan ; un échec n'est pas bloquant (le cron rattrape)."""
+    return await dispatch_workflow({"scan_id": str(scan_id)}, settings, client)
+
+
+async def dispatch_workflow(
+    inputs: dict[str, str], settings: Settings, client: httpx.AsyncClient | None = None
+) -> bool:
+    """workflow_dispatch du workflow exécuteur avec les entrées données."""
     if settings.github_dispatch_token is None:
         return False
     url = (
@@ -41,7 +48,7 @@ async def dispatch_github(scan_id: uuid.UUID, settings: Settings, client: httpx.
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
     }
-    payload = {"ref": settings.executor_ref, "inputs": {"scan_id": str(scan_id)}}
+    payload = {"ref": settings.executor_ref, "inputs": inputs}
     owns_client = client is None
     client = client or httpx.AsyncClient(timeout=10)
     try:

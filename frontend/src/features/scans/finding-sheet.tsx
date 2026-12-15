@@ -28,6 +28,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { FindingStatusBadge, SeverityBadge } from '@/components/secforge/badges'
 import { CodeBlock, LoadingBlock } from '@/components/secforge/common'
+import { FixButton } from './remediation-panel'
 
 function Field({
   label,
@@ -238,6 +239,16 @@ export function FindingSheet({
                 <p className='text-sm whitespace-pre-wrap'>
                   {data.remediation}
                 </p>
+              </div>
+            )}
+            {data.fix_kind && ['open', 'triaged'].includes(data.status) && (
+              <div className='space-y-2 rounded-md border border-sky-500/30 bg-sky-500/5 p-3'>
+                <h4 className='text-sm font-semibold text-sky-300'>
+                  {t('fix.available')} ·{' '}
+                  {t(`fix.kind.${data.fix_kind}` as MessageKey)}
+                </h4>
+                <p className='text-xs text-muted-foreground'>{t('fix.hint')}</p>
+                <FixButton scanId={data.scan_id} findingIds={[data.id]} />
               </div>
             )}
             {data.references.length > 0 && (

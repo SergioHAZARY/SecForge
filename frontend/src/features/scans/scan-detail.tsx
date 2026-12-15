@@ -62,6 +62,7 @@ import {
   StatCard,
 } from '@/components/secforge/common'
 import { FindingsTable } from './findings-table'
+import { RemediationsSection } from './remediation-panel'
 
 export function ScanDetailPage({ scanId }: { scanId: string }) {
   const { t, lang } = useI18n()
@@ -277,6 +278,7 @@ export function ScanDetailPage({ scanId }: { scanId: string }) {
               </Table>
             </Section>
           </div>
+          {done && <RemediationsSection scanId={scanId} />}
           {done && (
             <Section
               title={t('scan.findings')}

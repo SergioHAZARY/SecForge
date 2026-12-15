@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Wrench, X } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useI18n, type MessageKey } from '@/lib/i18n'
 import {
@@ -278,7 +278,15 @@ export function FindingsTable({ scanId }: { scanId: string }) {
                     <SeverityBadge severity={f.severity} />
                   </TableCell>
                   <TableCell className='max-w-md'>
-                    <div className='truncate font-medium'>{f.title}</div>
+                    <div className='flex items-center gap-1 truncate font-medium'>
+                      {f.fix_kind && (
+                        <Wrench
+                          className='size-3.5 shrink-0 text-sky-300'
+                          aria-label={t('fix.available')}
+                        />
+                      )}
+                      <span className='truncate'>{f.title}</span>
+                    </div>
                     <div className='truncate text-xs text-muted-foreground'>
                       {[
                         f.cwe,

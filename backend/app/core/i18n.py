@@ -10,6 +10,18 @@ MESSAGES: dict[str, dict[str, str]] = {
     "not_authenticated": {"fr": "Authentification requise.", "en": "Authentication required."},
     "invalid_token": {"fr": "Jeton invalide ou expiré.", "en": "Invalid or expired token."},
     "forbidden": {"fr": "Accès refusé.", "en": "Access denied."},
+    "remediation_unavailable": {
+        "fr": "La correction automatique nécessite l'exécuteur GitHub Actions (SECFORGE_EXECUTOR=github).",
+        "en": "Automatic fixing requires the GitHub Actions executor (SECFORGE_EXECUTOR=github).",
+    },
+    "nothing_to_fix": {
+        "fr": "Aucun finding de cette sélection n'est corrigeable automatiquement.",
+        "en": "None of the selected findings can be fixed automatically.",
+    },
+    "remediation_in_progress": {
+        "fr": "Une correction automatique est déjà en cours pour cette analyse.",
+        "en": "An automatic fix is already in progress for this scan.",
+    },
     "scan_not_running": {"fr": "Ce scan n'est pas en cours d'exécution.", "en": "This scan is not running."},
     "invalid_payload": {"fr": "Résultat de scan invalide.", "en": "Invalid scan result payload."},
     "payload_too_large": {"fr": "Requête trop volumineuse.", "en": "Request too large."},
