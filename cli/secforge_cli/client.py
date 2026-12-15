@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import stat
@@ -119,10 +120,8 @@ class SecForgeClient:
 
     def logout(self) -> None:
         if self.creds.refresh_token:
-            try:
+            with contextlib.suppress(ApiError):
                 self.request("POST", "/auth/logout", json={"refresh_token": self.creds.refresh_token})
-            except ApiError:
-                pass
 
     # --- ressources ---
     def me(self) -> dict[str, Any]:
