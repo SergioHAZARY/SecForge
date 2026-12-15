@@ -8,6 +8,8 @@ ARG PYTHON_IMAGE=python:3.12.11-slim-bookworm
 ARG RUNTIME_IMAGE=gcr.io/distroless/cc-debian12:nonroot
 
 FROM ${PYTHON_IMAGE} AS builder
+# Correctifs de sécurité Debian : les .so copiés dans l'image finale (libssl, libffi…) en proviennent.
+RUN apt-get update && apt-get -y upgrade && rm -rf /var/lib/apt/lists/*
 ENV PYTHONDONTWRITEBYTECODE=1 UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 COPY --from=ghcr.io/astral-sh/uv:0.7.12 /uv /usr/local/bin/uv
 WORKDIR /src

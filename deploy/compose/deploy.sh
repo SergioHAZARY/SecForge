@@ -5,7 +5,7 @@
 # - vérifie la santé, et revient à la version précédente en cas d'échec.
 set -eu
 : "${SECFORGE_VERSION:?SECFORGE_VERSION requis (ex. sha-<commit>)}"
-: "${SECFORGE_REGISTRY:=ghcr.io/sergiohazary}"
+: "${SECFORGE_REGISTRY:=docker.io/sergiorb2026}"
 : "${DEPLOY_DIR:=/opt/secforge}"
 SRC="$(cd "$(dirname "$0")/../.." && pwd)"
 

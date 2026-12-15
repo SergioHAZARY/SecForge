@@ -4,7 +4,8 @@ ARG NODE_IMAGE=node:22.16.0-alpine3.22
 # checkov:skip=CKV_DOCKER_7: l'offre gratuite Chainguard ne publie que :latest — le digest est épinglé par Renovate (pinDigests)
 ARG RUNTIME_IMAGE=cgr.dev/chainguard/nginx:latest
 
-FROM ${NODE_IMAGE} AS build
+# Build Vite sur l'architecture du builder : la sortie est statique, identique pour amd64/arm64.
+FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS build
 ENV PNPM_HOME=/pnpm CI=true
 RUN corepack enable && corepack prepare pnpm@10.12.1 --activate
 WORKDIR /app

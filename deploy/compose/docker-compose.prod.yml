@@ -3,17 +3,17 @@
 services:
   migrate:
     build: !reset null
-    image: ${SECFORGE_REGISTRY:-ghcr.io/sergiohazary}/secforge-backend:${SECFORGE_VERSION:?}
+    image: ${SECFORGE_REGISTRY:-docker.io/sergiorb2026}/secforge-backend:${SECFORGE_VERSION:?}
     pull_policy: always
   api:
-    image: ${SECFORGE_REGISTRY:-ghcr.io/sergiohazary}/secforge-backend:${SECFORGE_VERSION:?}
+    image: ${SECFORGE_REGISTRY:-docker.io/sergiorb2026}/secforge-backend:${SECFORGE_VERSION:?}
     pull_policy: always
   worker:
-    image: ${SECFORGE_REGISTRY:-ghcr.io/sergiohazary}/secforge-backend:${SECFORGE_VERSION:?}
+    image: ${SECFORGE_REGISTRY:-docker.io/sergiorb2026}/secforge-backend:${SECFORGE_VERSION:?}
     pull_policy: always
     environment:
-      SECFORGE_IMAGE_PIP_AUDIT: ${SECFORGE_REGISTRY:-ghcr.io/sergiohazary}/secforge-pip-audit:2.9.0
+      SECFORGE_IMAGE_PIP_AUDIT: ${SECFORGE_REGISTRY:-docker.io/sergiorb2026}/secforge-pip-audit:2.9.0
   frontend:
     build: !reset null
-    image: ${SECFORGE_REGISTRY:-ghcr.io/sergiohazary}/secforge-frontend:${SECFORGE_VERSION:?}
+    image: ${SECFORGE_REGISTRY:-docker.io/sergiorb2026}/secforge-frontend:${SECFORGE_VERSION:?}
     pull_policy: always

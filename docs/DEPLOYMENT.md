@@ -52,7 +52,7 @@ versions à jour (`renovate.json`).
 | `DOCKERHUB_USERNAME` | secret | `sergiorb2026` | pour publier sur Docker Hub |
 | `DOCKERHUB_TOKEN` | secret | jeton Docker Hub *Read & Write* | pour publier sur Docker Hub (sinon GHCR seul) |
 | `DEPLOY_ENABLED` | variable | `true` | pour activer le déploiement continu |
-| `SECFORGE_REGISTRY` | variable | `ghcr.io/sergiohazary` (défaut) ou `docker.io/sergiorb2026` | non |
+| `SECFORGE_REGISTRY` | variable | `docker.io/sergiorb2026` (défaut, public) ou `ghcr.io/sergiohazary` | non |
 | `SECFORGE_DEPLOY_DIR` | variable | `/opt/secforge` (défaut) | non |
 | `DOCKERHUB_NAMESPACE` | variable | `sergiorb2026` (défaut) | non |
 
@@ -77,7 +77,31 @@ Désormais, chaque `git push` sur `main` : tests → self-scan → images signé
 (`cosign verify`, identité = ce workflow) → `deploy/compose/deploy.sh` (pull, migrations, `up --wait`,
 **rollback automatique** vers la version précédente si les healthchecks échouent).
 
-## 4. VM AWS avec Terraform
+## 4. Hébergement gratuit : Oracle Cloud « Always Free » (recommandé)
+
+Coût : **0 €**. La VM ARM Ampere A1 de l'offre Always Free (2 OCPU / 12 Go de RAM depuis juin 2026,
+200 Go de disque) fait tourner toute la pile, scanners compris. Les images sont publiées en amd64 **et** arm64.
+
+1. Créez un compte sur https://signup.cloud.oracle.com (carte demandée pour vérification d'identité,
+   non débitée sur l'offre Always Free). Choisissez une région d'origine proche (Paris, Francfort…).
+2. *Compute → Instances → Create instance* : image **Ubuntu 24.04**, forme **VM.Standard.A1.Flex**
+   (2 OCPU, 12 Go), ajoutez votre clé SSH publique. En cas de « Out of capacity », réessayez plus tard
+   ou dans un autre domaine de disponibilité.
+3. *Networking → Virtual Cloud Networks → (VCN) → Security Lists → Default* : ajoutez une règle
+   d'entrée TCP **443** depuis `0.0.0.0/0`.
+4. En SSH sur la VM :
+   ```sh
+   curl -fsSLO https://raw.githubusercontent.com/SergioHAZARY/SecForge/main/deploy/oracle/setup-vm.sh
+   sudo bash setup-vm.sh                      # ou : --domain secforge.mondomaine.fr --email vous@...
+   ```
+   Sans domaine, l'adresse est `https://secforge-<ip>.sslip.io` (DNS gratuit) avec certificat Let's Encrypt.
+5. Suivez les instructions affichées pour enregistrer le runner `secforge-prod`, puis créez la variable
+   `DEPLOY_ENABLED=true` : chaque `git push` sur `main` redéploie automatiquement la VM.
+
+Option : avec un domaine géré par Cloudflare (offre gratuite), placez le proxy Cloudflare devant la VM
+(DNS « proxied ») pour le cache et la protection DDoS ; gardez le mode SSL « Full (strict) ».
+
+## 5. VM AWS avec Terraform
 
 ```sh
 cd infra/terraform
@@ -89,7 +113,7 @@ Crée : VPC dédié + flow logs chiffrés (KMS), groupe de sécurité 443 unique
 EBS chiffré, accès d'administration par **SSM Session Manager** (aucun port SSH), cloud-init qui installe
 Docker, ufw et Caddy (TLS automatique). Pointez ensuite le DNS du domaine vers l'IP élastique (`terraform output`).
 
-## 5. Kubernetes (Helm)
+## 6. Kubernetes (Helm)
 
 ```sh
 helm upgrade --install secforge deploy/helm/secforge -n secforge --create-namespace \
@@ -103,7 +127,7 @@ helm upgrade --install secforge deploy/helm/secforge -n secforge --create-namesp
 - Secrets : `existingSecret` (créé par SealedSecrets / External Secrets) recommandé.
 - `monitoring.serviceMonitor.enabled=true` avec kube-prometheus-stack ; le dashboard Grafana est livré en ConfigMap.
 
-## 6. Vérifier une image publiée
+## 7. Vérifier une image publiée
 
 ```sh
 cosign verify ghcr.io/sergiohazary/secforge-backend:<version> \

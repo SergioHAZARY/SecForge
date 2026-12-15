@@ -42,7 +42,7 @@ jobs:
       id-token: write   # signature cosign keyless (OIDC)
       attestations: write
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         include:
           - name: secforge-backend
@@ -57,6 +57,8 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with: { persist-credentials: false }
+      - uses: docker/setup-qemu-action@29109295f81e9208d7d86ff1c6c12d2833863392 # v3.6.0
+        with: { platforms: arm64 }
       - uses: docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2 # v3.10.0
       - uses: sigstore/cosign-installer@3454372f43399081ed03b604cb2d021dabca52bb # v3.8.2
 
@@ -122,9 +124,14 @@ jobs:
           context: .
           file: ${{ matrix.dockerfile }}
           push: true
+          # amd64 + arm64 : la VM Oracle Cloud Always Free est en ARM (Ampere A1).
+          platforms: linux/amd64,linux/arm64
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-from: |
+            type=gha,scope=${{ matrix.name }}
+            type=gha,scope=${{ matrix.name }}-multi
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}-multi
           provenance: mode=max
           sbom: true
 
@@ -177,7 +184,7 @@ jobs:
       contents: read
     env:
       SECFORGE_VERSION: sha-${{ github.sha }}
-      SECFORGE_REGISTRY: ${{ vars.SECFORGE_REGISTRY || 'ghcr.io/sergiohazary' }}
+      SECFORGE_REGISTRY: ${{ vars.SECFORGE_REGISTRY || 'docker.io/sergiorb2026' }}
       DEPLOY_DIR: ${{ vars.SECFORGE_DEPLOY_DIR || '/opt/secforge' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2

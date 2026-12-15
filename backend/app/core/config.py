@@ -71,7 +71,7 @@ class Settings(BaseSettings):
     image_trivy: str = "aquasec/trivy:0.76.2"
     image_checkov: str = "bridgecrew/checkov:3.4.15"
     image_syft: str = "anchore/syft:v1.57.2"
-    image_pip_audit: str = "ghcr.io/sergiohazary/secforge-pip-audit:2.9.0"
+    image_pip_audit: str = "sergiorb2026/secforge-pip-audit:2.9.0"
     image_npm: str = "node:22.16.0-alpine3.22"
 
     # Observabilité
