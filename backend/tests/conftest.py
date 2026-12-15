@@ -14,7 +14,6 @@ os.environ.setdefault("SECFORGE_RATE_LIMIT_STORAGE", "memory://")
 
 import httpx
 import pytest
-from sqlalchemy import text
 
 from app.core.config import get_settings
 from app.core.ratelimit import reset_limiter
@@ -43,7 +42,7 @@ async def _clean() -> AsyncIterator[None]:
     engine = get_engine()
     async with engine.begin() as conn:
         for table in reversed(Base.metadata.sorted_tables):
-            await conn.execute(text(f"DELETE FROM {table.name}"))  # noqa: S608 (noms de tables internes)
+            await conn.execute(table.delete())
 
 
 @pytest.fixture
