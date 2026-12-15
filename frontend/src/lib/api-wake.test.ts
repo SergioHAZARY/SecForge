@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { triggerWake, useApiStatus, waitForApi } from './api-wake'
+import {
+  openWakeWindow,
+  triggerWake,
+  useApiStatus,
+  waitForApi,
+} from './api-wake'
 
 const ORIGIN = 'https://api.example.test'
 
@@ -42,7 +47,9 @@ describe('réveil de l’API', () => {
     const again = waitForApi(ORIGIN) // mono-vol : même promesse
     await vi.advanceTimersByTimeAsync(0)
     expect(useApiStatus.getState().state).toBe('waking')
-    expect(document.querySelector(`iframe[src="${ORIGIN}/healthz"]`)).not.toBeNull()
+    expect(
+      document.querySelector(`iframe[src="${ORIGIN}/healthz"]`)
+    ).not.toBeNull()
     await vi.advanceTimersByTimeAsync(20_000)
     await expect(done).resolves.toBe(true)
     await expect(again).resolves.toBe(true)
@@ -57,11 +64,39 @@ describe('réveil de l’API', () => {
     expect(useApiStatus.getState().state).toBe('down')
   })
 
-  it('iframe de réveil sandboxée et retirée ensuite', async () => {
+  it('iframe de réveil sans référent, retirée ensuite', async () => {
     triggerWake(ORIGIN)
     const frame = document.querySelector('iframe')!
-    expect(frame.getAttribute('sandbox')).toBe('')
-    await vi.advanceTimersByTimeAsync(16_000)
+    expect(frame.referrerPolicy).toBe('no-referrer')
+    expect(frame.getAttribute('sandbox')).toBe(
+      'allow-scripts allow-same-origin'
+    )
+    await vi.advanceTimersByTimeAsync(101_000)
     expect(document.querySelector('iframe')).toBeNull()
+  })
+
+  it('fenêtre de réveil refermée dès que l’API répond', async () => {
+    const popup: { close: () => void; opener: unknown } = {
+      close: vi.fn(),
+      opener: window,
+    }
+    vi.stubGlobal(
+      'open',
+      vi.fn(() => popup)
+    )
+    let calls = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        ++calls < 3
+          ? Promise.reject(new TypeError('x'))
+          : Promise.resolve({ ok: true })
+      )
+    )
+    expect(openWakeWindow(ORIGIN)).toBe(true)
+    expect(popup.opener).toBeNull()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(popup.close).toHaveBeenCalled()
+    expect(useApiStatus.getState().state).toBe('ok')
   })
 })

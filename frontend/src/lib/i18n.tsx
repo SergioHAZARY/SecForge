@@ -277,7 +277,7 @@ const fr = {
   'api.waking': 'Démarrage du serveur…',
   'api.wakingHint':
     "L'hébergement gratuit met l'API en veille après 15 min d'inactivité : le réveil prend jusqu'à 90 s. Votre action sera relancée automatiquement.",
-  'api.openWake': 'Ouvrir la page de réveil',
+  'api.openWake': 'Réveiller maintenant',
   'api.down': "Le serveur ne répond pas. Réessayez dans un instant.",
 }
 
@@ -547,7 +547,7 @@ const en: Record<MessageKey, string> = {
   'api.waking': 'Starting the server…',
   'api.wakingHint':
     'The free hosting puts the API to sleep after 15 min of inactivity: waking up takes up to 90 s. Your action will be retried automatically.',
-  'api.openWake': 'Open the wake-up page',
+  'api.openWake': 'Wake it up now',
   'api.down': 'The server is not responding. Please try again shortly.',
 }
 

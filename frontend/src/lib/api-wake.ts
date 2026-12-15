@@ -4,8 +4,11 @@
  *
  * Pour le navigateur, cette page de veille n'est qu'une erreur réseau. On distingue donc :
  *  - « prêt »   : GET /healthz répond 200 avec CORS ;
- *  - « réveil » : erreur réseau => on déclenche le réveil par une requête de navigation
- *    (iframe invisible, en-tête Accept: text/html), puis on interroge /healthz jusqu'à 2 min.
+ *  - « réveil » : erreur réseau => on charge la page de réveil de l'hébergeur dans une iframe
+ *    invisible (SnapDeploy ne réveille un conteneur que pour une visite de navigateur : sa page
+ *    doit pouvoir exécuter son script), puis on interroge /healthz jusqu'à 2 min.
+ *    Secours : `openWakeWindow()` (sur clic) ouvre cette page dans une petite fenêtre, refermée
+ *    automatiquement dès que l'API répond.
  * Les appels concurrents partagent la même attente (mono-vol).
  */
 import { create } from 'zustand'
@@ -21,6 +24,7 @@ const POLL_MS = 4000
 const DEFAULT_TIMEOUT_MS = 120_000
 
 let pending: Promise<boolean> | null = null
+let wakeWindow: Window | null = null
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -39,11 +43,39 @@ export function triggerWake(origin: string): void {
   const frame = document.createElement('iframe')
   frame.src = `${origin}/healthz`
   frame.setAttribute('aria-hidden', 'true')
-  frame.setAttribute('sandbox', '') // aucun script, aucun accès : seule la requête compte
+  // Origine distincte de l'interface : la page de réveil ne peut rien lire ni modifier ici.
+  // Son script peut tourner (c'est lui qui réveille le conteneur), mais ni navigation de l'onglet,
+  // ni fenêtres, ni formulaires.
+  frame.setAttribute('sandbox', 'allow-scripts allow-same-origin')
+  frame.referrerPolicy = 'no-referrer'
   frame.tabIndex = -1
-  frame.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden'
+  frame.style.cssText =
+    'position:absolute;width:0;height:0;border:0;visibility:hidden'
   document.body.appendChild(frame)
-  setTimeout(() => frame.remove(), 15_000)
+  setTimeout(() => frame.remove(), 100_000)
+}
+
+/** Secours, à appeler depuis un clic : page de réveil dans une petite fenêtre, refermée une fois l'API prête. */
+export function openWakeWindow(origin: string): boolean {
+  if (!origin || typeof window === 'undefined') return false
+  wakeWindow = window.open(
+    `${origin}/healthz`,
+    'secforge-wake',
+    'popup,width=520,height=680'
+  )
+  // Pas de référence vers l'onglet SecForge depuis la fenêtre ouverte (anti-tabnabbing).
+  if (wakeWindow) wakeWindow.opener = null
+  void waitForApi(origin)
+  return wakeWindow !== null
+}
+
+function closeWakeWindow(): void {
+  try {
+    wakeWindow?.close()
+  } catch {
+    /* fenêtre déjà fermée */
+  }
+  wakeWindow = null
 }
 
 /**
@@ -70,10 +102,11 @@ export function waitForApi(
       await sleep(POLL_MS)
       if (await isApiUp(origin)) {
         set('ok')
+        closeWakeWindow()
         return true
       }
       attempts += 1
-      if (attempts % 8 === 0) triggerWake(origin) // relance toutes les ~30 s
+      if (attempts % 20 === 0) triggerWake(origin) // nouvelle tentative toutes les ~80 s
     }
     set('down')
     return false

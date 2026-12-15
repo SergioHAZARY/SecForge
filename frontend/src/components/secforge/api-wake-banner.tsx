@@ -1,7 +1,7 @@
 /* Bandeau affiché pendant le réveil de l'API (hébergement gratuit avec mise en veille). */
 import { Loader2, ServerOff } from 'lucide-react'
 import { API_ORIGIN } from '@/lib/api'
-import { useApiStatus } from '@/lib/api-wake'
+import { openWakeWindow, useApiStatus } from '@/lib/api-wake'
 import { useI18n } from '@/lib/i18n'
 
 export function ApiWakeBanner() {
@@ -30,7 +30,11 @@ export function ApiWakeBanner() {
         href={`${API_ORIGIN}/healthz`}
         target='_blank'
         rel='noopener noreferrer'
-        className='underline underline-offset-4'
+        onClick={(e) => {
+          // Petite fenêtre refermée automatiquement ; si le navigateur la bloque, lien classique.
+          if (openWakeWindow(API_ORIGIN)) e.preventDefault()
+        }}
+        className='rounded-md bg-primary px-3 py-1 font-medium text-primary-foreground hover:bg-primary/90'
       >
         {t('api.openWake')}
       </a>
