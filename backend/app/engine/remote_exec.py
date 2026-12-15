@@ -126,6 +126,11 @@ def _prepare_settings(root: Path) -> None:
     s.workspace_root = str(root)
     s.workspace_mount_type = "bind"
     s.scanner_network = "bridge"
+    # Cache Trivy en dossier hôte accessible à l'UID 65532 des scanners (partagé entre les scans du job).
+    cache = root.parent / "secforge-trivy-cache"
+    cache.mkdir(exist_ok=True)
+    cache.chmod(0o777)
+    s.trivy_cache_volume = str(cache)
 
 
 async def execute_claimed(item: dict[str, Any], client: ExecutorClient, runner: ContainerRunner) -> bool:

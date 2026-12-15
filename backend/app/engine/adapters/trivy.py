@@ -21,12 +21,19 @@ def _results(raw: str) -> list[dict[str, Any]]:
     return data.get("Results") or []
 
 
+def cache_mount(settings: Settings) -> Mount:
+    """Cache des bases Trivy : volume nommé (compose/K8s) ou dossier hôte (exécuteur GitHub Actions).
+    Un volume Docker créé à la volée appartient à root : le scanner (UID 65532) ne pourrait pas y écrire."""
+    kind = "bind" if settings.workspace_mount_type == "bind" else "volume"
+    return Mount(source=settings.trivy_cache_volume, target="/cache", read_only=False, kind=kind)
+
+
 def _base_spec(settings: Settings, ws: Workspace, tool: str, args: list[str]) -> ContainerSpec:
     return ContainerSpec(
         image=settings.image_trivy,
         tool=tool,
         args=args,
-        mounts=[ws.mount(), Mount(source=settings.trivy_cache_volume, target="/cache", read_only=False)],
+        mounts=[ws.mount(), cache_mount(settings)],
         env={
             "TRIVY_CACHE_DIR": "/cache",
             "TRIVY_NO_PROGRESS": "true",

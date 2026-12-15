@@ -234,3 +234,24 @@ def test_database_url_driver_normalized():
         assert s.database_url == "postgresql+asyncpg://u:p@h:5432/db"
     kept = Settings(jwt_secret="x" * 40, database_url="sqlite+aiosqlite:///x.db")  # type: ignore[arg-type]
     assert kept.database_url == "sqlite+aiosqlite:///x.db"
+
+
+def test_trivy_cache_is_a_writable_host_dir_in_executor(tmp_path):
+    import stat
+
+    from app.core.config import get_settings
+    from app.engine.adapters.trivy import cache_mount
+    from app.engine.remote_exec import _prepare_settings
+
+    get_settings.cache_clear()
+    try:
+        assert cache_mount(get_settings()).kind == "volume"  # compose / K8s : volume nommé
+        root = tmp_path / "secforge-exec-x"
+        root.mkdir()
+        _prepare_settings(root)
+        mount = cache_mount(get_settings())
+        cache = tmp_path / "secforge-trivy-cache"
+        assert mount.kind == "bind" and mount.source == str(cache) and not mount.read_only
+        assert stat.S_IMODE(cache.stat().st_mode) == 0o777  # scanners en UID 65532
+    finally:
+        get_settings.cache_clear()
