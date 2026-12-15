@@ -97,12 +97,14 @@ class KubernetesRunner:
         try:
             while True:
                 pod = self.core.read_namespaced_pod(name, ns)
-                if pod.status.phase in ("Succeeded", "Failed"):
+                phase = pod.status.phase if pod.status else None
+                if phase in ("Succeeded", "Failed"):
                     break
                 if time.monotonic() > deadline:
                     return RunResult(124, "", "timeout", int((time.monotonic() - started) * 1000), True)
                 time.sleep(2)
-            state = pod.status.container_statuses[0].state.terminated
+            statuses = (pod.status.container_statuses if pod.status else None) or []
+            state = statuses[0].state.terminated if statuses and statuses[0].state else None
             logs = self.core.read_namespaced_pod_log(name, ns, container="tool")
             return RunResult(int(state.exit_code if state else 1), logs, "", int((time.monotonic() - started) * 1000))
         except self.k8s.exceptions.ApiException as exc:

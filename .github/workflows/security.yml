@@ -1,0 +1,99 @@
+name: Security self-scan
+
+# SecForge se scanne lui-même : Semgrep (SAST), Gitleaks (secrets), Trivy (SCA + IaC), Checkov (IaC).
+# Les résultats SARIF sont publiés dans l'onglet « Security » ; le job échoue sur toute sévérité CRITICAL.
+on:
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 1" # chaque lundi : nouvelles CVE sur des dépendances inchangées
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    container:
+      image: semgrep/semgrep:1.189.0
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { persist-credentials: false }
+      - name: Semgrep (p/default + p/owasp-top-ten + p/secrets)
+        run: |
+          semgrep scan --config p/default --config p/owasp-top-ten --config p/dockerfile \
+            --metrics off --sarif --output semgrep.sarif --error --severity ERROR .
+      - uses: github/codeql-action/upload-sarif@f35333b910470a5408cb081b68f0701254a7d27b # v3.28.18
+        if: always()
+        with: { sarif_file: semgrep.sarif, category: semgrep }
+
+  gitleaks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Gitleaks (tout l'historique)
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.1 \
+            detect --source /repo --config /repo/.gitleaks.toml --redact --no-banner --exit-code 1
+
+  trivy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { persist-credentials: false }
+      - name: Trivy fs (dépendances) + config (IaC) — rapport SARIF
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig
+          trivy-config: trivy.yaml
+          format: sarif
+          output: trivy.sarif
+          exit-code: "0"
+      - uses: github/codeql-action/upload-sarif@f35333b910470a5408cb081b68f0701254a7d27b # v3.28.18
+        if: always()
+        with: { sarif_file: trivy.sarif, category: trivy }
+      - name: Gate — échec sur CRITICAL
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig
+          trivy-config: trivy.yaml
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+  checkov:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { persist-credentials: false }
+      - name: Checkov (Dockerfile, Terraform, Helm/K8s, GitHub Actions)
+        uses: bridgecrewio/checkov-action@1310b4af205a09c1b35ab1ea70beaebde0c35f96 # v12.3015.0
+        with:
+          directory: .
+          config_file: .checkov.yaml
+          framework: dockerfile,terraform,kubernetes,github_actions,secrets
+          output_format: cli,sarif
+          output_file_path: console,checkov.sarif
+          soft_fail: true
+      - uses: github/codeql-action/upload-sarif@f35333b910470a5408cb081b68f0701254a7d27b # v3.28.18
+        if: always()
+        with: { sarif_file: checkov.sarif, category: checkov }

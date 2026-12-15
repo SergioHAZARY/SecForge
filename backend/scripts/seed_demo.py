@@ -45,13 +45,21 @@ def fixture_runner(ws_root: Path) -> FakeRunner:
         shutil.copytree(DEMO, ws_root / scan_dir / "src")
         return RunResult(0, "", "", 800)
 
-    return FakeRunner({
-        "git-clone": clone, "git-rev-parse": RunResult(0, "4f1c2a9e" * 5, "", 5),
-        "semgrep": out("semgrep.json", 1), "gitleaks": out("gitleaks.json"), "trivy-fs": out("trivy_fs.json"),
-        "trivy-config": out("trivy_config.json"), "trivy-image": out("trivy_image.json"),
-        "checkov": out("checkov.json"), "pip-audit": out("pip_audit.json", 1), "npm-audit": out("npm_audit.json", 1),
-        "syft": out("syft_cyclonedx.json"),
-    })
+    return FakeRunner(
+        {
+            "git-clone": clone,
+            "git-rev-parse": RunResult(0, "4f1c2a9e" * 5, "", 5),
+            "semgrep": out("semgrep.json", 1),
+            "gitleaks": out("gitleaks.json"),
+            "trivy-fs": out("trivy_fs.json"),
+            "trivy-config": out("trivy_config.json"),
+            "trivy-image": out("trivy_image.json"),
+            "checkov": out("checkov.json"),
+            "pip-audit": out("pip_audit.json", 1),
+            "npm-audit": out("npm_audit.json", 1),
+            "syft": out("syft_cyclonedx.json"),
+        }
+    )
 
 
 async def main(email: str, password: str) -> None:
@@ -63,14 +71,20 @@ async def main(email: str, password: str) -> None:
         await seed_builtin_rules(session)
         user = await session.scalar(select(User).where(User.email == email.lower()))
         if user is None:
-            user = User(email=email.lower(), password_hash=hash_password(password), full_name="Admin SecForge",
-                        role=Role.admin, soc_level=3)
+            user = User(
+                email=email.lower(),
+                password_hash=hash_password(password),
+                full_name="Admin SecForge",
+                role=Role.admin,
+                soc_level=3,
+            )
             session.add(user)
             await session.flush()
         project = await session.scalar(select(Project).where(Project.owner_id == user.id))
         if project is None:
-            project = Project(owner_id=user.id, name="demo/vulnerable-app",
-                              repo_url="https://github.com/secforge/vulnerable-app")
+            project = Project(
+                owner_id=user.id, name="demo/vulnerable-app", repo_url="https://github.com/secforge/vulnerable-app"
+            )
             session.add(project)
             await session.flush()
         scan = Scan(project_id=project.id, requested_by=user.id, repo_url=project.repo_url, ref="main")

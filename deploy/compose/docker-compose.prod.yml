@@ -1,0 +1,19 @@
+# Surcharge de production : images signées tirées du registre (aucun build sur l'hôte).
+# Utilisé par deploy/compose/deploy.sh : docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+services:
+  migrate:
+    build: !reset null
+    image: ${SECFORGE_REGISTRY:-ghcr.io/sergiohazary}/secforge-backend:${SECFORGE_VERSION:?}
+    pull_policy: always
+  api:
+    image: ${SECFORGE_REGISTRY:-ghcr.io/sergiohazary}/secforge-backend:${SECFORGE_VERSION:?}
+    pull_policy: always
+  worker:
+    image: ${SECFORGE_REGISTRY:-ghcr.io/sergiohazary}/secforge-backend:${SECFORGE_VERSION:?}
+    pull_policy: always
+    environment:
+      SECFORGE_IMAGE_PIP_AUDIT: ${SECFORGE_REGISTRY:-ghcr.io/sergiohazary}/secforge-pip-audit:2.9.0
+  frontend:
+    build: !reset null
+    image: ${SECFORGE_REGISTRY:-ghcr.io/sergiohazary}/secforge-frontend:${SECFORGE_VERSION:?}
+    pull_policy: always

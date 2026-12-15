@@ -15,4 +15,6 @@ sed -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=${PG}|" \
     -e "s|^SECFORGE_METRICS_TOKEN=.*|SECFORGE_METRICS_TOKEN=${MT}|" \
     .env.example > .env
 chmod 600 .env
+# Jeton de scrape Prometheus (fichier monté en lecture seule, ignoré par Git)
+umask 077 && printf '%s' "$MT" > deploy/monitoring/metrics_token
 echo ".env généré (permissions 600)."

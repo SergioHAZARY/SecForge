@@ -1,0 +1,55 @@
+{{- $name := printf "%s-api" (include "secforge.fullname" .) }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "secforge.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas.api }}
+  selector:
+    matchLabels: {{- include "secforge.selector" (dict "root" . "component" "api") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "secforge.labels" . | nindent 8 }}
+        {{- include "secforge.selector" (dict "root" . "component" "api") | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {{- include "secforge.podSecurity" . | nindent 8 }}
+      containers:
+        - name: api
+          image: "{{ .Values.image.registry }}/{{ .Values.image.backend }}:{{ include "secforge.tag" . }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--no-server-header"]
+          ports: [{ name: http, containerPort: 8000 }]
+          envFrom: [{ configMapRef: { name: {{ include "secforge.fullname" . }}-config } }]
+          env: {{- include "secforge.backendEnv" . | nindent 12 }}
+          securityContext: {{- include "secforge.containerSecurity" . | nindent 12 }}
+          resources: {{- toYaml .Values.resources.api | nindent 12 }}
+          readinessProbe: { httpGet: { path: /readyz, port: http }, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 20 }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { sizeLimit: 256Mi } }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "secforge.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  selector: {{- include "secforge.selector" (dict "root" . "component" "api") | nindent 4 }}
+  ports: [{ name: http, port: 8000, targetPort: http }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name }}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {{- include "secforge.selector" (dict "root" . "component" "api") | nindent 6 }}

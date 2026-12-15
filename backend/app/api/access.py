@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,7 +15,7 @@ from app.models.scan import Scan
 from app.models.user import Role, User
 
 
-def visible_projects(user: User) -> Select[tuple[uuid.UUID]]:
+def visible_projects(user: User) -> Select[Any]:
     q = select(Project.id)
     return q if user.role == Role.admin else q.where(Project.owner_id == user.id)
 

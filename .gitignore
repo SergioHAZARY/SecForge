@@ -37,3 +37,4 @@ frontend/dist/
 .DS_Store
 reports/
 *.log
+deploy/monitoring/metrics_token

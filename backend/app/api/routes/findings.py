@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, Query, Request
 from sqlalchemy import case, func, or_, select
@@ -143,7 +143,7 @@ def _extract_raw(content: object, tool: str, idx: int) -> object:
             ]
             return flat[idx]
         if tool == "checkov":
-            reports = content if isinstance(content, list) else [content]
+            reports: list[Any] = content if isinstance(content, list) else [content]
             flat = [c for r in reports for c in ((r or {}).get("results") or {}).get("failed_checks") or []]
             return flat[idx]
         if tool == "pip-audit" and isinstance(content, dict):

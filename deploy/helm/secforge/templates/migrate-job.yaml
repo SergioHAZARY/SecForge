@@ -1,0 +1,29 @@
+# Migrations Alembic avant chaque installation / mise à jour (hook Helm).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "secforge.fullname" . }}-migrate-{{ .Release.Revision }}
+  labels: {{- include "secforge.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        {{- include "secforge.labels" . | nindent 8 }}
+        {{- include "secforge.selector" (dict "root" . "component" "migrate") | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext: {{- include "secforge.podSecurity" . | nindent 8 }}
+      containers:
+        - name: migrate
+          image: "{{ .Values.image.registry }}/{{ .Values.image.backend }}:{{ include "secforge.tag" . }}"
+          args: ["-m", "alembic", "upgrade", "head"]
+          env: {{- include "secforge.backendEnv" . | nindent 12 }}
+          securityContext: {{- include "secforge.containerSecurity" . | nindent 12 }}
+          resources: {{- toYaml .Values.resources.api | nindent 12 }}

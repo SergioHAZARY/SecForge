@@ -1,0 +1,22 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":semanticCommits"],
+  "timezone": "Africa/Nairobi",
+  "schedule": ["before 6am on monday"],
+  "labels": ["dependencies"],
+  "vulnerabilityAlerts": { "enabled": true, "labels": ["security"] },
+  "packageRules": [
+    { "matchDatasources": ["docker"], "pinDigests": true },
+    { "matchManagers": ["pep621", "npm"], "rangeStrategy": "pin" },
+    { "matchUpdateTypes": ["patch"], "matchCurrentVersion": "!/^0/", "automerge": true }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Images des scanners déclarées dans la configuration SecForge",
+      "fileMatch": ["^backend/app/core/config\\.py$"],
+      "matchStrings": ["image_[a-z_]+: str = \"(?<depName>[^:\"]+):(?<currentValue>[^\"]+)\""],
+      "datasourceTemplate": "docker"
+    }
+  ]
+}

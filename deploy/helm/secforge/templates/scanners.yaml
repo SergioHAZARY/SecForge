@@ -1,0 +1,88 @@
+# Namespace dédié aux Pods scanners éphémères : Pod Security « restricted », aucun trafic entrant,
+# sortie Internet uniquement (adresses privées et métadonnées cloud interdites => anti-SSRF / pivot).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.scanners.namespace }}
+  labels:
+    {{- include "secforge.labels" . | nindent 4 }}
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "secforge.fullname" . }}-workspaces
+  namespace: {{ .Values.scanners.namespace }}
+  labels: {{- include "secforge.labels" . | nindent 4 }}
+spec:
+  accessModes: [ReadWriteMany]
+  {{- with .Values.scanners.storageClassName }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.scanners.workspaceSize }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: scanners-egress-internet-only
+  namespace: {{ .Values.scanners.namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      secforge.role: scanner
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels: { k8s-app: kube-dns }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10, 127.0.0.0/8]
+      ports:
+        - { protocol: TCP, port: 443 }
+        - { protocol: TCP, port: 9418 }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "secforge.fullname" . }}-worker
+  namespace: {{ .Values.scanners.namespace }}
+  labels: {{- include "secforge.labels" . | nindent 4 }}
+automountServiceAccountToken: true
+---
+# Le worker (déployé dans ce namespace pour partager le PVC des workspaces) ne peut gérer QUE des Pods (et leurs journaux) dans le namespace des scanners.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: secforge-scanner-runner
+  namespace: {{ .Values.scanners.namespace }}
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [create, get, list, watch, delete]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: secforge-scanner-runner
+  namespace: {{ .Values.scanners.namespace }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "secforge.fullname" . }}-worker
+    namespace: {{ .Values.scanners.namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: secforge-scanner-runner

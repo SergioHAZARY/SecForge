@@ -1,17 +1,13 @@
 name: CI
 
+# Lint + tests (backend, CLI, frontend). Exécuté sur chaque pull request et appelé par le pipeline principal.
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_call:
 
 # Moindre privilège : lecture seule par défaut.
 permissions:
   contents: read
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   backend:
@@ -30,6 +26,9 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    env:
+      SECFORGE_DATABASE_URL: postgresql+asyncpg://secforge:ci-only-password@localhost:5432/secforge_test
+      SECFORGE_JWT_SECRET: ci-only-jwt-secret-not-used-anywhere-else-0123456789
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with: { persist-credentials: false }
@@ -41,15 +40,16 @@ jobs:
           uv run ruff check .
           uv run ruff format --check .
           uv run mypy app
-      - name: Migrations (PostgreSQL)
-        env:
-          SECFORGE_DATABASE_URL: postgresql+asyncpg://secforge:ci-only-password@localhost:5432/secforge_test
-          SECFORGE_JWT_SECRET: ci-only-jwt-secret-not-used-anywhere-else-0123456789
-        run: uv run alembic upgrade head && uv run alembic downgrade base
-      - name: Tests (PostgreSQL) + couverture
-        env:
-          SECFORGE_DATABASE_URL: postgresql+asyncpg://secforge:ci-only-password@localhost:5432/secforge_test
-        run: uv run pytest --cov --cov-report=xml --cov-fail-under=80
+      - name: Migrations PostgreSQL (montée, descente, remontée, dérive du schéma)
+        run: |
+          uv run alembic upgrade head
+          uv run alembic downgrade base
+          uv run alembic upgrade head
+          uv run alembic check
+      - name: Tests + couverture (>= 80 %)
+        run: uv run pytest --cov --cov-report=xml --cov-report=term --cov-fail-under=80
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: backend-coverage, path: backend/coverage.xml, retention-days: 7 }
 
   cli:
     runs-on: ubuntu-24.04
@@ -76,10 +76,42 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with: { persist-credentials: false }
       - uses: pnpm/action-setup@7088e561eb65bb68695d245aa206f005ef30921d # v4.1.0
-        with: { version: 10 }
+        with: { version: 10.12.1 }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22, cache: pnpm, cache-dependency-path: frontend/pnpm-lock.yaml }
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
-      - run: pnpm test -- --run
+      - run: pnpm test
       - run: pnpm build
+
+  compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { persist-credentials: false }
+      - name: Valider docker-compose.yml
+        run: |
+          cp .env.example .env
+          sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=x/; s/^REDIS_PASSWORD=.*/REDIS_PASSWORD=x/; s/^SECFORGE_JWT_SECRET=.*/SECFORGE_JWT_SECRET=x/; s/^GRAFANA_ADMIN_PASSWORD=.*/GRAFANA_ADMIN_PASSWORD=x/' .env
+          docker compose config --quiet
+          docker compose --profile monitoring config --quiet
+
+  helm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { persist-credentials: false }
+      - uses: azure/setup-helm@b9e51907a09c216f16ebe8536097933489208112 # v4.3.0
+        with: { version: v3.18.3 }
+      - name: helm lint + template + validation des schémas Kubernetes
+        run: |
+          set -eu
+          ARGS="--set secrets.databaseUrl=postgresql+asyncpg://u:p@db:5432/s --set secrets.redisUrl=redis://r:6379/0 --set secrets.jwtSecret=ci-only-0123456789-0123456789-0123456789 --set monitoring.serviceMonitor=false"
+          helm lint deploy/helm/secforge $ARGS
+          helm template secforge deploy/helm/secforge $ARGS > rendered.yaml
+          curl -fsSL -o kc.tgz https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz
+          echo "c31518ddd122663b3f3aa874cfe8178cb0988de944f29c74a0b9260920d115d3  kc.tgz" | sha256sum -c -
+          tar xzf kc.tgz kubeconform
+          ./kubeconform -strict -summary rendered.yaml

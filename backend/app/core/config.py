@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     docker_host: str | None = None  # ex. tcp://docker-proxy:2375 (proxy de socket filtrant)
     workspace_root: str = "/workspaces"
     workspace_volume: str = "secforge-workspaces"
+    # "volume" (compose/K8s) ou "bind" (scan local d'un dossier : make scan-self, e2e)
+    workspace_mount_type: Literal["volume", "bind"] = "volume"
     scanner_network: str = "secforge-scanners"
     trivy_cache_volume: str = "secforge-trivy-cache"
     scan_timeout_seconds: int = 900
@@ -69,7 +71,7 @@ class Settings(BaseSettings):
     image_trivy: str = "aquasec/trivy:0.76.2"
     image_checkov: str = "bridgecrew/checkov:3.4.15"
     image_syft: str = "anchore/syft:v1.57.2"
-    image_pip_audit: str = "sergiorb2026/secforge-pip-audit:2.9.0"
+    image_pip_audit: str = "ghcr.io/sergiohazary/secforge-pip-audit:2.9.0"
     image_npm: str = "node:22.16.0-alpine3.22"
 
     # Observabilité

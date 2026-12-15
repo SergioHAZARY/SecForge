@@ -1,0 +1,13 @@
+# Exemple de surcharge de production (les secrets viennent d'un SealedSecret / External Secret existant).
+image:
+  tag: sha-<commit>
+secrets:
+  existingSecret: secforge-secrets   # à créer dans le namespace de l'application ET dans secforge-scanners
+config:
+  corsOrigins: '["https://secforge.mycorp.io"]'
+ingress:
+  host: secforge.mycorp.io
+scanners:
+  storageClassName: efs-sc
+monitoring:
+  serviceMonitor: true

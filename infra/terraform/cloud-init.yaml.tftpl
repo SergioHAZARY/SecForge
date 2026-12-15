@@ -1,0 +1,37 @@
+#cloud-config
+# Provisionnement de l'hôte SecForge : Docker, mises à jour automatiques, pare-feu hôte, Caddy (TLS)
+# devant le frontend, et clonage du dépôt. Aucun secret ici : .env est généré localement sur l'hôte.
+package_update: true
+package_upgrade: true
+packages: [ca-certificates, curl, git, ufw, unattended-upgrades, fail2ban, auditd]
+
+write_files:
+  - path: /etc/docker/daemon.json
+    permissions: "0644"
+    content: |
+      {"live-restore": true, "no-new-privileges": true, "userland-proxy": false, "icc": false,
+       "log-driver": "json-file", "log-opts": {"max-size": "10m", "max-file": "3"}}
+  - path: /opt/secforge/Caddyfile
+    permissions: "0644"
+    content: |
+      ${domain_name} {
+        tls ${acme_email} {
+          issuer acme {
+            disable_http_challenge
+          }
+        }
+        encode gzip
+        header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+        reverse_proxy 127.0.0.1:8080
+      }
+
+runcmd:
+  - [sh, -c, "curl -fsSL https://get.docker.com | sh"]
+  - [systemctl, enable, --now, docker, unattended-upgrades, fail2ban, auditd]
+  - [ufw, default, deny, incoming]
+  - [ufw, allow, 443/tcp]
+  - [ufw, --force, enable]
+  - [git, clone, --depth, "1", "${git_repository}", /opt/secforge/src]
+  - [sh, -c, "cd /opt/secforge/src && ./scripts/gen-env.sh && cp .env /opt/secforge/.env && sed -i 's#http://localhost:8080#https://${domain_name}#' /opt/secforge/.env"]
+  - [sh, -c, "cd /opt/secforge/src && docker compose --env-file /opt/secforge/.env up -d --build"]
+  - [docker, run, -d, --name, caddy, --restart, unless-stopped, --network, host, --cap-drop, ALL, --cap-add, NET_BIND_SERVICE, -v, /opt/secforge/Caddyfile:/etc/caddy/Caddyfile:ro, -v, caddy-data:/data, "caddy:2.10.0-alpine"]

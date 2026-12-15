@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "secforge.fullname" . }}-worker
+  namespace: {{ .Values.scanners.namespace }}
+  labels: {{- include "secforge.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas.worker }}
+  selector:
+    matchLabels: {{- include "secforge.selector" (dict "root" . "component" "worker") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "secforge.labels" . | nindent 8 }}
+        {{- include "secforge.selector" (dict "root" . "component" "worker") | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "secforge.fullname" . }}-worker
+      enableServiceLinks: false
+      securityContext: {{- include "secforge.podSecurity" . | nindent 8 }}
+      containers:
+        - name: worker
+          image: "{{ .Values.image.registry }}/{{ .Values.image.backend }}:{{ include "secforge.tag" . }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["-m", "arq", "app.worker.settings.WorkerSettings"]
+          envFrom: [{ configMapRef: { name: {{ include "secforge.fullname" . }}-config } }]
+          env: {{- include "secforge.backendEnv" . | nindent 12 }}
+          securityContext: {{- include "secforge.containerSecurity" . | nindent 12 }}
+          resources: {{- toYaml .Values.resources.worker | nindent 12 }}
+          livenessProbe:
+            exec: { command: ["/venv/bin/python", "-m", "app.worker.healthcheck"] }
+            periodSeconds: 60
+            timeoutSeconds: 10
+          volumeMounts:
+            - { name: workspaces, mountPath: /workspaces }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: workspaces
+          persistentVolumeClaim: { claimName: {{ include "secforge.fullname" . }}-workspaces }
+        - name: tmp
+          emptyDir: { sizeLimit: 256Mi }

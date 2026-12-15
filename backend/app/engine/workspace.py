@@ -36,6 +36,10 @@ class Workspace:
 
     def mount(self, read_only: bool = True) -> Mount:
         s = get_settings()
+        if s.workspace_mount_type == "bind":
+            return Mount(
+                source=str(Path(s.workspace_root).resolve()), target="/workspaces", read_only=read_only, kind="bind"
+            )
         return Mount(source=s.workspace_volume, target="/workspaces", read_only=read_only)
 
     def container_path(self, path: Path) -> str:

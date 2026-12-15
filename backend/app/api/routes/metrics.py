@@ -83,17 +83,17 @@ async def prometheus_metrics(session: SessionDep) -> Response:
     tools = Gauge(
         "secforge_scanner_runs_total", "Exécutions de scanners par outil et statut", ["tool", "status"], registry=reg
     )
-    for tool, status, n in (
+    for tool, tool_status, n in (
         await session.execute(
             select(ScanToolRun.tool, ScanToolRun.status, func.count()).group_by(ScanToolRun.tool, ScanToolRun.status)
         )
     ).all():
-        tools.labels(tool=tool.split(":")[0], status=status.value).inc(n)
+        tools.labels(tool=tool.split(":")[0], status=tool_status.value).inc(n)
     alerts = Gauge("secforge_soc_alerts", "Alertes SOC par statut et sévérité", ["status", "severity"], registry=reg)
-    for status, sev, n in (
+    for alert_status, alert_sev, n in (
         await session.execute(select(Alert.status, Alert.severity, func.count()).group_by(Alert.status, Alert.severity))
     ).all():
-        alerts.labels(status=status.value, severity=sev).set(n)
+        alerts.labels(status=alert_status.value, severity=alert_sev).set(n)
     inc = Gauge("secforge_soc_incidents_open", "Incidents ouverts", registry=reg)
     inc.set(
         await session.scalar(select(func.count()).select_from(Incident).where(Incident.status != IncidentStatus.closed))

@@ -1,0 +1,11 @@
+ignorefile: .trivyignore.yaml
+scan:
+  skip-dirs:
+    - demo
+    - backend/tests/fixtures
+    - frontend/node_modules
+    - backend/.venv
+    - cli/.venv
+severity:
+  - CRITICAL
+  - HIGH

@@ -107,7 +107,7 @@ services:
   migrate:
     <<: *hardening
     build: { context: ., dockerfile: deploy/docker/backend.Dockerfile }
-    image: ghcr.io/secforge/secforge-backend:${SECFORGE_VERSION:-dev}
+    image: secforge/secforge-backend:${SECFORGE_VERSION:-dev}
     command: ["-m", "alembic", "upgrade", "head"]
     environment: *backend-env
     networks: [backend]
@@ -117,7 +117,7 @@ services:
 
   api:
     <<: *hardening
-    image: ghcr.io/secforge/secforge-backend:${SECFORGE_VERSION:-dev}
+    image: secforge/secforge-backend:${SECFORGE_VERSION:-dev}
     command: ["-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000",
               "--proxy-headers", "--no-server-header", "--workers", "2"]
     environment:
@@ -133,7 +133,7 @@ services:
 
   worker:
     <<: *hardening
-    image: ghcr.io/secforge/secforge-backend:${SECFORGE_VERSION:-dev}
+    image: secforge/secforge-backend:${SECFORGE_VERSION:-dev}
     command: ["-m", "arq", "app.worker.settings.WorkerSettings"]
     environment: *backend-env
     volumes: [workspaces:/workspaces]
@@ -154,7 +154,7 @@ services:
   frontend:
     <<: *hardening
     build: { context: ., dockerfile: deploy/docker/frontend.Dockerfile }
-    image: ghcr.io/secforge/secforge-frontend:${SECFORGE_VERSION:-dev}
+    image: secforge/secforge-frontend:${SECFORGE_VERSION:-dev}
     ports: ["127.0.0.1:8080:8080"]
     tmpfs: [/tmp, /var/lib/nginx/tmp, /var/run]
     networks: [edge]

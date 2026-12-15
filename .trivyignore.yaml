@@ -1,0 +1,12 @@
+# Exceptions Trivy documentées : chaque entrée a une justification et une échéance (revue obligatoire).
+vulnerabilities: []
+misconfigurations:
+  - id: AVD-AWS-0104
+    paths:
+      - infra/terraform/main.tf
+    statement: >-
+      Egress Internet requis par fonction : les conteneurs scanners clonent des dépôts Git publics
+      arbitraires et téléchargent les bases de vulnérabilités. Compensations : ports limités à
+      443/9418/53/80, IMDSv2 hop-limit 1, réseau Docker « scanners » isolé des services internes,
+      VPC Flow Logs chiffrés. Évolution prévue : proxy d'egress filtrant (allowlist de domaines).
+    expired_at: 2027-06-30

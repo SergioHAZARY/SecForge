@@ -1,0 +1,32 @@
+{{- if .Values.monitoring.serviceMonitor }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "secforge.fullname" . }}
+  labels: {{- include "secforge.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: api
+  endpoints:
+    - port: http
+      path: /api/v1/metrics
+      interval: 30s
+      authorization:
+        type: Bearer
+        credentials: { name: {{ include "secforge.secretName" . }}, key: metricsToken }
+{{- end }}
+{{- if .Values.monitoring.grafanaDashboard }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "secforge.fullname" . }}-grafana-dashboard
+  labels:
+    {{- include "secforge.labels" . | nindent 4 }}
+    grafana_dashboard: "1"
+data:
+  secforge.json: |
+{{ .Files.Get "files/grafana-secforge.json" | indent 4 }}
+{{- end }}

@@ -1,0 +1,12 @@
+# Configuration Gitleaks de SecForge : règles par défaut + exclusions documentées.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Démo volontairement vulnérable (secrets factices) et sorties d'outils figées pour les tests"
+paths = [
+  '''^demo/vulnerable-app/''',
+  '''^backend/tests/fixtures/''',
+  '''pnpm-lock\.yaml$''',
+  '''uv\.lock$''',
+]

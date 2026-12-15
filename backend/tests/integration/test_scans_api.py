@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-
 import pytest
 from sqlalchemy import select
 
@@ -211,7 +209,7 @@ async def test_veille_with_kev(client, admin_headers, scan_env):
             {"cveID": "not-a-cve"},
         ]
     }
-    r = await client.post("/api/v1/veille/kev", headers=admin_headers, content=json.dumps(kev))
+    r = await client.post("/api/v1/veille/kev", headers=admin_headers, json=kev)
     assert r.status_code == 200 and r.json() == {"imported": 1}
     v = (await client.get("/api/v1/veille/vulnerabilities", headers=admin_headers)).json()
     assert v["kev_matches"] == 1 and v["items"][0]["id"] == "CVE-2021-44906"

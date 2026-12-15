@@ -6,46 +6,46 @@ readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.12,<3.14"
 dependencies = [
-    "fastapi==0.115.12",
-    "uvicorn==0.34.2",
-    "sqlalchemy[asyncio]==2.0.41",
-    "asyncpg==0.30.0",
-    "alembic==1.16.1",
-    "pydantic==2.11.5",
-    "pydantic-settings==2.9.1",
-    "email-validator==2.2.0",
-    "argon2-cffi==23.1.0",
-    "pyjwt==2.10.1",
-    "limits==5.2.0",
+    "fastapi==0.168.1",
+    "uvicorn==0.57.0",
+    "sqlalchemy[asyncio]==2.1.10",
+    "asyncpg==0.32.0",
+    "alembic==1.20.1",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "email-validator==2.4.0",
+    "argon2-cffi==25.1.0",
+    "pyjwt==2.15.1",
+    "limits==5.8.0",
     "redis==5.2.1",
-    "arq==0.26.3",
-    "docker==7.1.0",
-    "httpx==0.28.1",
+    "arq==0.28.0",
+    "docker==7.2.0",
+    "httpx==0.29.0",
     "jinja2==3.1.6",
-    "fpdf2==2.8.3",
-    "prometheus-client==0.22.0",
-    "pyyaml==6.0.2",
+    "fpdf2==2.9.0",
+    "prometheus-client==0.26.0",
+    "pyyaml==6.0.5",
 ]
 
 [project.optional-dependencies]
-k8s = ["kubernetes==32.0.1"]
+k8s = ["kubernetes==37.0.3"]
 
 [dependency-groups]
 dev = [
-    "pytest==8.3.5",
-    "pytest-asyncio==1.0.0",
-    "pytest-cov==6.1.1",
-    "aiosqlite==0.21.0",
-    "ruff==0.11.12",
-    "mypy==1.16.0",
-    "types-pyyaml==6.0.12.20250516",
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "pytest-cov==7.1.0",
+    "aiosqlite==0.22.1",
+    "ruff==0.17.7",
+    "mypy==2.4.1",
+    "types-pyyaml==6.0.12.20261206",
 ]
 
 [project.scripts]
 secforge-local-scan = "app.engine.local_scan:main"
 
 [build-system]
-requires = ["hatchling==1.27.0"]
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
@@ -57,7 +57,7 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "BLE", "C4", "SIM", "RUF"]
-ignore = ["S101", "B008", "RUF012", "S603", "S607", "RUF001", "RUF002", "RUF003", "UP038"]
+ignore = ["S101", "B008", "RUF012", "S603", "S607", "RUF001", "RUF002", "RUF003"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S104", "S105", "S106", "S108"]

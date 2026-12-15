@@ -4,6 +4,7 @@
 # nécessaires sont copiées dans distroless/cc (pas de shell, pas de gestionnaire de paquets).
 
 ARG PYTHON_IMAGE=python:3.12.11-slim-bookworm
+# checkov:skip=CKV_DOCKER_7: tag explicite « nonroot » via ARG (faux positif) — digest épinglé par Renovate
 ARG RUNTIME_IMAGE=gcr.io/distroless/cc-debian12:nonroot
 
 FROM ${PYTHON_IMAGE} AS builder

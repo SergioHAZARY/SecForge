@@ -1,0 +1,35 @@
+{{- range $ns := list .Release.Namespace .Values.scanners.namespace }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "secforge.fullname" $ }}-config
+  namespace: {{ $ns }}
+  labels: {{- include "secforge.labels" $ | nindent 4 }}
+data:
+  SECFORGE_ENV: {{ $.Values.config.env | quote }}
+  SECFORGE_LOG_LEVEL: {{ $.Values.config.logLevel | quote }}
+  SECFORGE_ALLOW_REGISTRATION: {{ $.Values.config.allowRegistration | quote }}
+  SECFORGE_CORS_ORIGINS: {{ $.Values.config.corsOrigins | quote }}
+  SECFORGE_SEMGREP_CONFIG: {{ $.Values.config.semgrepConfig | quote }}
+  SECFORGE_MAX_PARALLEL_SCANNERS: {{ $.Values.config.maxParallelScanners | quote }}
+  SECFORGE_SCAN_TIMEOUT_SECONDS: {{ $.Values.config.scanTimeoutSeconds | quote }}
+  SECFORGE_ALLOWED_GIT_HOSTS: {{ $.Values.config.allowedGitHosts | quote }}
+  SECFORGE_RUNNER: "kubernetes"
+  SECFORGE_K8S_NAMESPACE: {{ $.Values.scanners.namespace | quote }}
+  SECFORGE_K8S_WORKSPACE_PVC: "{{ include "secforge.fullname" $ }}-workspaces"
+  SECFORGE_WORKSPACE_ROOT: "/workspaces"
+  SECFORGE_WORKSPACE_VOLUME: "{{ include "secforge.fullname" $ }}-workspaces"
+  FORWARDED_ALLOW_IPS: "*"
+{{- end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "secforge.fullname" . }}-nginx
+  labels: {{- include "secforge.labels" . | nindent 4 }}
+data:
+  nginx.conf: |
+{{ .Files.Get "files/nginx.conf" | replace "http://api:8000" (printf "http://%s-api:8000" (include "secforge.fullname" .)) | indent 4 }}
+  proxy_params.conf: |
+{{ .Files.Get "files/proxy_params.conf" | indent 4 }}

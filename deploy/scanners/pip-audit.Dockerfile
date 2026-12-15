@@ -7,4 +7,6 @@ RUN pip install --no-cache-dir "pip-audit==${PIP_AUDIT_VERSION}" \
  && useradd --uid 65532 --no-create-home --shell /usr/sbin/nologin scanner
 USER 65532:65532
 ENV HOME=/tmp PIP_DISABLE_PIP_VERSION_CHECK=1
+# Conteneur « exécuter puis sortir » lancé par le worker : pas de service à sonder.
+HEALTHCHECK NONE
 ENTRYPOINT ["pip-audit"]

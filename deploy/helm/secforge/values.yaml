@@ -1,0 +1,66 @@
+# Valeurs par défaut — surchargez-les par environnement (values-prod.yaml), jamais de secret ici.
+image:
+  registry: ghcr.io/sergiohazary
+  backend: secforge-backend
+  frontend: secforge-frontend
+  pipAudit: secforge-pip-audit
+  tag: ""            # défaut : sha du commit déployé (CI) ou appVersion
+  pullPolicy: IfNotPresent
+
+replicas:
+  api: 2
+  worker: 1
+  frontend: 2
+
+# Base de données et Redis managés/externes recommandés (RDS, Cloud SQL, ElastiCache...).
+# Les URL complètes (avec identifiants) sont lues depuis le Secret.
+secrets:
+  # Utilisez un Secret existant (ex. créé par SealedSecrets / External Secrets) :
+  existingSecret: ""
+  # ...ou laissez le chart le créer (à fournir via --set-file / un fichier chiffré SOPS, jamais en clair dans Git) :
+  databaseUrl: ""
+  redisUrl: ""
+  jwtSecret: ""
+  metricsToken: ""
+
+config:
+  env: prod
+  logLevel: INFO
+  allowRegistration: "false"
+  corsOrigins: '["https://secforge.example.org"]'
+  semgrepConfig: auto
+  maxParallelScanners: "4"
+  scanTimeoutSeconds: "900"
+  allowedGitHosts: "[]"
+
+scanners:
+  namespace: secforge-scanners
+  # Le stockage partagé des workspaces doit être ReadWriteMany (EFS, Filestore, CephFS, NFS...).
+  storageClassName: ""
+  workspaceSize: 50Gi
+
+ingress:
+  enabled: true
+  className: nginx
+  host: secforge.example.org
+  tlsSecretName: secforge-tls
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+    nginx.ingress.kubernetes.io/proxy-body-size: 25m
+
+networkPolicy:
+  enabled: true
+  ingressControllerNamespace: ingress-nginx
+  monitoringNamespace: monitoring
+  # CIDR de la base et de Redis (managés hors cluster)
+  dataCidrs: ["10.0.0.0/8"]
+  dataPorts: [5432, 6379]
+
+monitoring:
+  serviceMonitor: false
+  grafanaDashboard: true
+
+resources:
+  api: { requests: { cpu: 100m, memory: 256Mi }, limits: { cpu: "1", memory: 512Mi } }
+  worker: { requests: { cpu: 100m, memory: 256Mi }, limits: { cpu: "1", memory: 768Mi } }
+  frontend: { requests: { cpu: 20m, memory: 32Mi }, limits: { cpu: 200m, memory: 128Mi } }

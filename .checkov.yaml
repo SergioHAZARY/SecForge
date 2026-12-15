@@ -1,0 +1,7 @@
+# Checkov (IaC) : la démo volontairement mal configurée est exclue du self-scan.
+skip-path:
+  - demo
+  - backend/tests/fixtures
+  - frontend/node_modules
+compact: true
+quiet: true

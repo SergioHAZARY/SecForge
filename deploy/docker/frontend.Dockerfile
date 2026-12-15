@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # Frontend SecForge : build Vite (Node) puis service statique par nginx distroless non-root (Chainguard).
 ARG NODE_IMAGE=node:22.16.0-alpine3.22
+# checkov:skip=CKV_DOCKER_7: l'offre gratuite Chainguard ne publie que :latest — le digest est épinglé par Renovate (pinDigests)
 ARG RUNTIME_IMAGE=cgr.dev/chainguard/nginx:latest
 
 FROM ${NODE_IMAGE} AS build
