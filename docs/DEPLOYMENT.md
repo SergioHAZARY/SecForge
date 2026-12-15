@@ -93,7 +93,7 @@ flowchart LR
 | Interface | Firebase Hosting (Spark) | publiée par le job `hosting` du pipeline ; secret `FIREBASE_SERVICE_ACCOUNT`, variable `SECFORGE_API_ORIGIN` |
 | API | SnapDeploy (512 Mo, veille après 15 min, 100 h/mois) | image `sergiorb2026/secforge-backend:latest`, port 8000 |
 | Base | Supabase (Postgres) | URI « Session pooler » (IPv4) ; migration 0003 = RLS + révocation `anon`/`authenticated` |
-| Scanners | GitHub Actions (`scan-executor.yml`) | variable `SECFORGE_API_URL` ; cron 10 min, ou immédiat avec `SECFORGE_GITHUB_DISPATCH_TOKEN` |
+| Scanners | GitHub Actions (`scan-executor.yml`) | variable `SECFORGE_API_URL` ; immédiat avec `SECFORGE_GITHUB_DISPATCH_TOKEN`, sinon rattrapage quotidien (cron 05:17 UTC) |
 
 Variables d'environnement de l'API (SnapDeploy) :
 

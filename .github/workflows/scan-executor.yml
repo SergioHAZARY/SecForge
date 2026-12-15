@@ -1,8 +1,9 @@
 # Exécuteur de scans SecForge pour les hébergements sans Docker (API en mode SECFORGE_EXECUTOR=github).
 #
 # - workflow_dispatch : lancé par l'API à la soumission d'un scan (si SECFORGE_GITHUB_DISPATCH_TOKEN est défini) ;
-# - schedule          : toutes les 10 min, récupère les scans en attente, applique les règles SOC à fenêtre
-#                       et maintient la base gratuite active.
+# - schedule          : une fois par jour : rattrape les scans en attente, applique les règles SOC à fenêtre
+#                       et maintient la base gratuite active. Volontairement rare : chaque appel réveille
+#                       l'API, dont l'hébergement gratuit est limité en heures (SnapDeploy : 100 h/mois).
 # Authentification auprès de l'API : jeton OIDC GitHub (aucun secret partagé). L'API n'accepte que ce
 # workflow, sur ce dépôt et la branche main. Ce dépôt étant public, rien d'identifiant n'est journalisé.
 name: Scan executor
@@ -16,7 +17,7 @@ on:
         required: false
         type: string
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "17 5 * * *"
 
 permissions:
   contents: read
