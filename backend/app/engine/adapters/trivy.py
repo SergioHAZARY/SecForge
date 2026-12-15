@@ -32,6 +32,8 @@ def _base_spec(settings: Settings, ws: Workspace, tool: str, args: list[str]) ->
             "TRIVY_NO_PROGRESS": "true",
             "HOME": "/tmp",
             "TRIVY_DISABLE_TELEMETRY": "true",
+            "TRIVY_DB_REPOSITORY": ",".join(settings.trivy_db_repositories),
+            "TRIVY_JAVA_DB_REPOSITORY": ",".join(settings.trivy_java_db_repositories),
         },
         mem_limit="3g",
     )

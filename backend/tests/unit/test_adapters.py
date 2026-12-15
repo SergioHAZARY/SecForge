@@ -145,3 +145,13 @@ def test_container_specs_are_hardened(settings, tmp_path):
     assert "--redact" in ADAPTERS["gitleaks"].build(ws, settings).args
     assert "--disable-pip" in ADAPTERS["pip-audit"].build(ws, settings, Target("/r.txt")).args
     assert "--package-lock-only" in ADAPTERS["npm-audit"].build(ws, settings, Target("/d")).args
+
+
+def test_trivy_db_repositories_have_fallback(settings):
+    from app.engine.adapters.trivy import _base_spec
+
+    ws = Workspace(scan_id=uuid.uuid4(), root=Path("/tmp/x"))
+    env = _base_spec(settings, ws, "trivy-fs", ["fs", "."]).env
+    repos = env["TRIVY_DB_REPOSITORY"].split(",")
+    assert repos[0].startswith("mirror.gcr.io/") and any(r.startswith("ghcr.io/aquasecurity/") for r in repos)
+    assert "ghcr.io/aquasecurity/trivy-java-db:1" in env["TRIVY_JAVA_DB_REPOSITORY"]

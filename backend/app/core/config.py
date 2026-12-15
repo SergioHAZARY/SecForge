@@ -65,6 +65,12 @@ class Settings(BaseSettings):
     workspace_mount_type: Literal["volume", "bind"] = "volume"
     scanner_network: str = "secforge-scanners"
     trivy_cache_volume: str = "secforge-trivy-cache"
+    # Dépôts OCI des bases Trivy, essayés dans l'ordre (le miroir Google limite parfois les téléchargements).
+    trivy_db_repositories: list[str] = ["mirror.gcr.io/aquasec/trivy-db:2", "ghcr.io/aquasecurity/trivy-db:2"]
+    trivy_java_db_repositories: list[str] = [
+        "mirror.gcr.io/aquasec/trivy-java-db:1",
+        "ghcr.io/aquasecurity/trivy-java-db:1",
+    ]
     scan_timeout_seconds: int = 900
     max_parallel_scanners: int = 4
     max_repo_size_mb: int = 500
