@@ -10,6 +10,14 @@ from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+def normalize_database_url(url: str) -> str:
+    """`postgresql://` / `postgres://` -> `postgresql+asyncpg://` (seul pilote embarqué dans l'image)."""
+    for prefix in ("postgresql://", "postgres://"):
+        if url.startswith(prefix):
+            return "postgresql+asyncpg://" + url[len(prefix) :]
+    return url
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="SECFORGE_", env_file=None, extra="ignore")
 
@@ -114,10 +122,7 @@ class Settings(BaseSettings):
     @classmethod
     def _asyncpg_driver(cls, v: str) -> str:
         """Accepte l'URL telle que fournie par Supabase/Neon (postgresql://…) : pilote asyncpg imposé."""
-        for prefix in ("postgresql://", "postgres://"):
-            if v.startswith(prefix):
-                return "postgresql+asyncpg://" + v[len(prefix) :]
-        return v
+        return normalize_database_url(v)
 
     @field_validator("executor_repository")
     @classmethod

@@ -9,6 +9,7 @@ from alembic import context
 from sqlalchemy.ext.asyncio import create_async_engine
 
 import app.models  # noqa: F401  (enregistre les tables)
+from app.core.config import normalize_database_url
 from app.db.base import Base
 from app.db.session import engine_kwargs
 
@@ -20,7 +21,7 @@ def _url() -> str:
     url = os.environ.get("SECFORGE_DATABASE_URL")
     if not url:
         raise RuntimeError("SECFORGE_DATABASE_URL est requis pour les migrations")
-    return url
+    return normalize_database_url(url)
 
 
 def run_migrations_offline() -> None:

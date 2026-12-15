@@ -27,7 +27,8 @@ jobs:
       run:
         working-directory: backend
     env:
-      SECFORGE_DATABASE_URL: postgresql+asyncpg://secforge:ci-only-password@localhost:5432/secforge_test
+      # Format brut (comme fourni par Supabase/Neon) : la normalisation vers asyncpg est ainsi testée.
+      SECFORGE_DATABASE_URL: postgresql://secforge:ci-only-password@localhost:5432/secforge_test
       SECFORGE_JWT_SECRET: ci-only-jwt-secret-not-used-anywhere-else-0123456789
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
