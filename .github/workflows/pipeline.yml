@@ -62,6 +62,11 @@ jobs:
       - uses: docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2 # v3.10.0
       - uses: sigstore/cosign-installer@3454372f43399081ed03b604cb2d021dabca52bb # v3.8.2
 
+      - name: Préfixe GHCR en minuscules (exigé par les références OCI)
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: echo "GHCR_PREFIX=ghcr.io/${OWNER,,}" >> "$GITHUB_ENV"
+
       - name: Docker Hub activé ?
         id: hub
         env:
