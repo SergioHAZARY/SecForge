@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vulnerable-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: vulnerable-app }
+  template:
+    metadata:
+      labels: { app: vulnerable-app }
+    spec:
+      containers:
+        - name: app
+          image: vulnerable-app:latest
+          securityContext:
+            privileged: true
+            runAsUser: 0
+          ports:
+            - containerPort: 5000

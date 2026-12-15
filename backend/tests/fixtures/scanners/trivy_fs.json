@@ -1,0 +1,390 @@
+{
+  "SchemaVersion": 2,
+  "Trivy": {
+    "Version": "0.76.2"
+  },
+  "CreatedAt": "2026-12-15T11:00:00+03:00",
+  "ArtifactName": ".",
+  "ArtifactType": "filesystem",
+  "Results": [
+    {
+      "Target": "package-lock.json",
+      "Class": "lang-pkgs",
+      "Type": "npm",
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2020-8203",
+          "PkgID": "lodash@4.17.15",
+          "PkgName": "lodash",
+          "PkgIdentifier": {
+            "PURL": "pkg:npm/lodash@4.17.15"
+          },
+          "InstalledVersion": "4.17.15",
+          "Status": "fixed",
+          "Layer": {},
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2020-8203",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory",
+            "URL": "https://github.com/advisories"
+          },
+          "Title": "nodejs-lodash: prototype pollution in zipObjectDeep function",
+          "Description": "nodejs-lodash: prototype pollution in zipObjectDeep function.",
+          "Severity": "HIGH",
+          "References": [
+            "https://nvd.nist.gov/vuln/detail/CVE-2020-8203"
+          ],
+          "FixedVersion": "4.17.19",
+          "CweIDs": [
+            "CWE-1321"
+          ]
+        },
+        {
+          "VulnerabilityID": "CVE-2021-23337",
+          "PkgID": "lodash@4.17.15",
+          "PkgName": "lodash",
+          "PkgIdentifier": {
+            "PURL": "pkg:npm/lodash@4.17.15"
+          },
+          "InstalledVersion": "4.17.15",
+          "Status": "fixed",
+          "Layer": {},
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2021-23337",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory",
+            "URL": "https://github.com/advisories"
+          },
+          "Title": "nodejs-lodash: command injection via template",
+          "Description": "nodejs-lodash: command injection via template.",
+          "Severity": "HIGH",
+          "References": [
+            "https://nvd.nist.gov/vuln/detail/CVE-2021-23337"
+          ],
+          "FixedVersion": "4.17.21",
+          "CweIDs": [
+            "CWE-77",
+            "CWE-94"
+          ]
+        },
+        {
+          "VulnerabilityID": "CVE-2021-44906",
+          "PkgID": "minimist@1.2.0",
+          "PkgName": "minimist",
+          "PkgIdentifier": {
+            "PURL": "pkg:npm/minimist@1.2.0"
+          },
+          "InstalledVersion": "1.2.0",
+          "Status": "fixed",
+          "Layer": {},
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2021-44906",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory",
+            "URL": "https://github.com/advisories"
+          },
+          "Title": "minimist: prototype pollution",
+          "Description": "minimist: prototype pollution.",
+          "Severity": "CRITICAL",
+          "References": [
+            "https://nvd.nist.gov/vuln/detail/CVE-2021-44906"
+          ],
+          "FixedVersion": "1.2.6, 0.2.4",
+          "CweIDs": [
+            "CWE-1321"
+          ]
+        },
+        {
+          "VulnerabilityID": "CVE-2020-7598",
+          "PkgID": "minimist@1.2.0",
+          "PkgName": "minimist",
+          "PkgIdentifier": {
+            "PURL": "pkg:npm/minimist@1.2.0"
+          },
+          "InstalledVersion": "1.2.0",
+          "Status": "fixed",
+          "Layer": {},
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2020-7598",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory",
+            "URL": "https://github.com/advisories"
+          },
+          "Title": "nodejs-minimist: prototype pollution allows adding or modifying properties of Object.prototype",
+          "Description": "nodejs-minimist: prototype pollution allows adding or modifying properties of Object.prototype.",
+          "Severity": "MEDIUM",
+          "References": [
+            "https://nvd.nist.gov/vuln/detail/CVE-2020-7598"
+          ],
+          "FixedVersion": "1.2.3, 0.2.1",
+          "CweIDs": [
+            "CWE-915"
+          ]
+        },
+        {
+          "VulnerabilityID": "CVE-2024-45590",
+          "PkgID": "body-parser@1.18.2",
+          "PkgName": "body-parser",
+          "PkgIdentifier": {
+            "PURL": "pkg:npm/body-parser@1.18.2"
+          },
+          "InstalledVersion": "1.18.2",
+          "Status": "fixed",
+          "Layer": {},
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2024-45590",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory",
+            "URL": "https://github.com/advisories"
+          },
+          "Title": "body-parser: Denial of Service Vulnerability in body-parser",
+          "Description": "body-parser: Denial of Service Vulnerability in body-parser.",
+          "Severity": "HIGH",
+          "References": [
+            "https://nvd.nist.gov/vuln/detail/CVE-2024-45590"
+          ],
+          "FixedVersion": "1.20.3",
+          "CweIDs": [
+            "CWE-405"
+          ]
+        }
+      ]
+    },
+    {
+      "Target": "requirements.txt",
+      "Class": "lang-pkgs",
+      "Type": "pip",
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2018-1000656",
+          "PkgID": "flask@0.12.2",
+          "PkgName": "flask",
+          "PkgIdentifier": {
+            "PURL": "pkg:pypi/flask@0.12.2"
+          },
+          "InstalledVersion": "0.12.2",
+          "Status": "fixed",
+          "Layer": {},
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2018-1000656",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory",
+            "URL": "https://github.com/advisories"
+          },
+          "Title": "flask: Denial of Service via crafted JSON data",
+          "Description": "flask: Denial of Service via crafted JSON data.",
+          "Severity": "HIGH",
+          "References": [
+            "https://nvd.nist.gov/vuln/detail/CVE-2018-1000656"
+          ],
+          "FixedVersion": "0.12.3",
+          "CweIDs": [
+            "CWE-20"
+          ]
+        },
+        {
+          "VulnerabilityID": "CVE-2019-1010083",
+          "PkgID": "flask@0.12.2",
+          "PkgName": "flask",
+          "PkgIdentifier": {
+            "PURL": "pkg:pypi/flask@0.12.2"
+          },
+          "InstalledVersion": "0.12.2",
+          "Status": "fixed",
+          "Layer": {},
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2019-1010083",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory",
+            "URL": "https://github.com/advisories"
+          },
+          "Title": "flask: unexpected memory usage can lead to denial of service",
+          "Description": "flask: unexpected memory usage can lead to denial of service.",
+          "Severity": "HIGH",
+          "References": [
+            "https://nvd.nist.gov/vuln/detail/CVE-2019-1010083"
+          ],
+          "FixedVersion": "1.0",
+          "CweIDs": [
+            "CWE-400"
+          ]
+        },
+        {
+          "VulnerabilityID": "CVE-2019-10906",
+          "PkgID": "jinja2@2.10",
+          "PkgName": "jinja2",
+          "PkgIdentifier": {
+            "PURL": "pkg:pypi/jinja2@2.10"
+          },
+          "InstalledVersion": "2.10",
+          "Status": "fixed",
+          "Layer": {},
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2019-10906",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory",
+            "URL": "https://github.com/advisories"
+          },
+          "Title": "python-jinja2: str.format_map allows sandbox escape",
+          "Description": "python-jinja2: str.format_map allows sandbox escape.",
+          "Severity": "HIGH",
+          "References": [
+            "https://nvd.nist.gov/vuln/detail/CVE-2019-10906"
+          ],
+          "FixedVersion": "2.10.1",
+          "CweIDs": [
+            "CWE-693"
+          ]
+        },
+        {
+          "VulnerabilityID": "CVE-2020-1747",
+          "PkgID": "pyyaml@5.3",
+          "PkgName": "pyyaml",
+          "PkgIdentifier": {
+            "PURL": "pkg:pypi/pyyaml@5.3"
+          },
+          "InstalledVersion": "5.3",
+          "Status": "fixed",
+          "Layer": {},
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2020-1747",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory",
+            "URL": "https://github.com/advisories"
+          },
+          "Title": "PyYAML: arbitrary command execution through python/object/new when FullLoader is used",
+          "Description": "PyYAML: arbitrary command execution through python/object/new when FullLoader is used.",
+          "Severity": "CRITICAL",
+          "References": [
+            "https://nvd.nist.gov/vuln/detail/CVE-2020-1747"
+          ],
+          "FixedVersion": "5.3.1",
+          "CweIDs": [
+            "CWE-20"
+          ]
+        },
+        {
+          "VulnerabilityID": "CVE-2020-14343",
+          "PkgID": "pyyaml@5.3",
+          "PkgName": "pyyaml",
+          "PkgIdentifier": {
+            "PURL": "pkg:pypi/pyyaml@5.3"
+          },
+          "InstalledVersion": "5.3",
+          "Status": "fixed",
+          "Layer": {},
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2020-14343",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory",
+            "URL": "https://github.com/advisories"
+          },
+          "Title": "PyYAML: incomplete fix for CVE-2020-1747",
+          "Description": "PyYAML: incomplete fix for CVE-2020-1747.",
+          "Severity": "CRITICAL",
+          "References": [
+            "https://nvd.nist.gov/vuln/detail/CVE-2020-14343"
+          ],
+          "FixedVersion": "5.4",
+          "CweIDs": [
+            "CWE-20"
+          ]
+        },
+        {
+          "VulnerabilityID": "CVE-2018-18074",
+          "PkgID": "requests@2.19.1",
+          "PkgName": "requests",
+          "PkgIdentifier": {
+            "PURL": "pkg:pypi/requests@2.19.1"
+          },
+          "InstalledVersion": "2.19.1",
+          "Status": "fixed",
+          "Layer": {},
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2018-18074",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory",
+            "URL": "https://github.com/advisories"
+          },
+          "Title": "python-requests: Redirect from HTTPS to HTTP does not remove Authorization header",
+          "Description": "python-requests: Redirect from HTTPS to HTTP does not remove Authorization header.",
+          "Severity": "HIGH",
+          "References": [
+            "https://nvd.nist.gov/vuln/detail/CVE-2018-18074"
+          ],
+          "FixedVersion": "2.20.0",
+          "CweIDs": [
+            "CWE-522"
+          ]
+        },
+        {
+          "VulnerabilityID": "CVE-2023-32681",
+          "PkgID": "requests@2.19.1",
+          "PkgName": "requests",
+          "PkgIdentifier": {
+            "PURL": "pkg:pypi/requests@2.19.1"
+          },
+          "InstalledVersion": "2.19.1",
+          "Status": "fixed",
+          "Layer": {},
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2023-32681",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory",
+            "URL": "https://github.com/advisories"
+          },
+          "Title": "python-requests: Unintended leak of Proxy-Authorization header",
+          "Description": "python-requests: Unintended leak of Proxy-Authorization header.",
+          "Severity": "MEDIUM",
+          "References": [
+            "https://nvd.nist.gov/vuln/detail/CVE-2023-32681"
+          ],
+          "FixedVersion": "2.31.0",
+          "CweIDs": [
+            "CWE-200"
+          ]
+        },
+        {
+          "VulnerabilityID": "CVE-2019-11324",
+          "PkgID": "urllib3@1.24.1",
+          "PkgName": "urllib3",
+          "PkgIdentifier": {
+            "PURL": "pkg:pypi/urllib3@1.24.1"
+          },
+          "InstalledVersion": "1.24.1",
+          "Status": "fixed",
+          "Layer": {},
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2019-11324",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory",
+            "URL": "https://github.com/advisories"
+          },
+          "Title": "python-urllib3: Certification mishandle when error should be thrown",
+          "Description": "python-urllib3: Certification mishandle when error should be thrown.",
+          "Severity": "HIGH",
+          "References": [
+            "https://nvd.nist.gov/vuln/detail/CVE-2019-11324"
+          ],
+          "FixedVersion": "1.24.2",
+          "CweIDs": [
+            "CWE-295"
+          ]
+        }
+      ]
+    }
+  ]
+}

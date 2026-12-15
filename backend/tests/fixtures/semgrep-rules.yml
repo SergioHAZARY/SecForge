@@ -1,0 +1,71 @@
+# Règles locales utilisées UNIQUEMENT pour générer la fixture semgrep.json hors-ligne
+# (mêmes identifiants/métadonnées que le registre Semgrep « --config auto »).
+rules:
+  - id: python.lang.security.audit.formatted-sql-query.formatted-sql-query
+    languages: [python]
+    severity: WARNING
+    message: Detected possible formatted SQL query. Use parameterized queries instead.
+    metadata:
+      cwe: ["CWE-89: Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')"]
+      owasp: ["A01:2017 - Injection", "A03:2021 - Injection"]
+      confidence: MEDIUM
+      references: ["https://owasp.org/Top10/A03_2021-Injection"]
+    pattern: $DB.execute("..." % ...)
+  - id: python.lang.security.audit.subprocess-shell-true.subprocess-shell-true
+    languages: [python]
+    severity: ERROR
+    message: Found 'subprocess' function with 'shell=True'. This is dangerous because this call will spawn the command using a shell process.
+    metadata:
+      cwe: ["CWE-78: Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')"]
+      owasp: ["A01:2017 - Injection", "A03:2021 - Injection"]
+      confidence: MEDIUM
+    pattern: subprocess.$F(..., shell=True, ...)
+  - id: python.lang.security.deserialization.pickle.avoid-pickle
+    languages: [python]
+    severity: WARNING
+    message: Avoid using `pickle`, which is known to lead to code execution vulnerabilities.
+    metadata:
+      cwe: ["CWE-502: Deserialization of Untrusted Data"]
+      owasp: ["A08:2017 - Insecure Deserialization", "A08:2021 - Software and Data Integrity Failures"]
+      confidence: LOW
+    pattern: pickle.loads(...)
+  - id: python.lang.security.deserialization.avoid-pyyaml-load.avoid-pyyaml-load
+    languages: [python]
+    severity: ERROR
+    message: Detected a possible YAML deserialization vulnerability. Use yaml.safe_load instead.
+    metadata:
+      cwe: ["CWE-502: Deserialization of Untrusted Data"]
+      owasp: ["A08:2021 - Software and Data Integrity Failures"]
+    pattern: yaml.load(..., Loader=yaml.Loader)
+  - id: python.lang.security.insecure-hash-algorithms-md5.insecure-hash-algorithm-md5
+    languages: [python]
+    severity: WARNING
+    message: Detected MD5 hash algorithm which is considered insecure.
+    metadata:
+      cwe: ["CWE-327: Use of a Broken or Risky Cryptographic Algorithm"]
+      owasp: ["A03:2017 - Sensitive Data Exposure", "A02:2021 - Cryptographic Failures"]
+    pattern: hashlib.md5(...)
+  - id: python.flask.security.audit.debug-enabled.debug-enabled
+    languages: [python]
+    severity: WARNING
+    message: Detected Flask app with debug=True. Do not deploy to production with this flag enabled.
+    metadata:
+      cwe: ["CWE-489: Active Debug Code"]
+      owasp: ["A06:2017 - Security Misconfiguration", "A05:2021 - Security Misconfiguration"]
+    pattern: $APP.run(..., debug=True, ...)
+  - id: javascript.lang.security.audit.eval-detected.eval-detected
+    languages: [javascript]
+    severity: WARNING
+    message: Detected the use of eval(). eval() can be dangerous if used to evaluate dynamic content.
+    metadata:
+      cwe: ["CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code ('Eval Injection')"]
+      owasp: ["A03:2021 - Injection"]
+    pattern: eval(...)
+  - id: javascript.express.security.audit.xss.direct-response-write.direct-response-write
+    languages: [javascript]
+    severity: WARNING
+    message: Detected directly writing to a Response object from user-defined input. This bypasses any HTML escaping and may expose your application to a Cross-Site-scripting (XSS) vulnerability.
+    metadata:
+      cwe: ["CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"]
+      owasp: ["A07:2017 - Cross-Site Scripting (XSS)", "A03:2021 - Injection"]
+    pattern: $RES.send("..." + $REQ.query.$X + "...")

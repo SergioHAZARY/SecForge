@@ -46,6 +46,7 @@ class Settings(BaseSettings):
 
     # Moteur de scan
     runner: Literal["docker", "kubernetes", "fake"] = "docker"
+    inline_jobs: bool = False  # exécute les scans dans le processus API (tests/démo), sinon file arq
     docker_host: str | None = None  # ex. tcp://docker-proxy:2375 (proxy de socket filtrant)
     workspace_root: str = "/workspaces"
     workspace_volume: str = "secforge-workspaces"
