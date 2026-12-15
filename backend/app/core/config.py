@@ -110,6 +110,15 @@ class Settings(BaseSettings):
             raise ValueError("SECFORGE_JWT_SECRET doit contenir au moins 32 caractères")
         return v
 
+    @field_validator("database_url")
+    @classmethod
+    def _asyncpg_driver(cls, v: str) -> str:
+        """Accepte l'URL telle que fournie par Supabase/Neon (postgresql://…) : pilote asyncpg imposé."""
+        for prefix in ("postgresql://", "postgres://"):
+            if v.startswith(prefix):
+                return "postgresql+asyncpg://" + v[len(prefix) :]
+        return v
+
     @field_validator("executor_repository")
     @classmethod
     def _repo_format(cls, v: str) -> str:

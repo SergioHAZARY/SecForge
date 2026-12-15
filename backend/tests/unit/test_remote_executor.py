@@ -223,3 +223,13 @@ def test_executor_repository_validated():
 
     with pytest.raises(ValueError):
         Settings(jwt_secret="x" * 40, executor_repository="not a repo")  # type: ignore[arg-type]
+
+
+def test_database_url_driver_normalized():
+    from app.core.config import Settings
+
+    for raw in ("postgresql://u:p@h:5432/db", "postgres://u:p@h:5432/db"):
+        s = Settings(jwt_secret="x" * 40, database_url=raw)  # type: ignore[arg-type]
+        assert s.database_url == "postgresql+asyncpg://u:p@h:5432/db"
+    kept = Settings(jwt_secret="x" * 40, database_url="sqlite+aiosqlite:///x.db")  # type: ignore[arg-type]
+    assert kept.database_url == "sqlite+aiosqlite:///x.db"
