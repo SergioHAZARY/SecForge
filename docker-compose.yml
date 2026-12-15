@@ -1,0 +1,219 @@
+# SecForge — pile locale complète : `make env && docker compose up -d --build`
+# Principes : conteneurs non-root, FS en lecture seule, aucune capability, réseaux segmentés,
+# la socket Docker n'est JAMAIS montée dans l'API/worker (proxy filtrant en lecture seule).
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+x-backend-env: &backend-env
+  SECFORGE_ENV: ${SECFORGE_ENV:-prod}
+  SECFORGE_LOG_LEVEL: ${SECFORGE_LOG_LEVEL:-INFO}
+  SECFORGE_JWT_SECRET: ${SECFORGE_JWT_SECRET:?lancez `make env`}
+  SECFORGE_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-secforge}:${POSTGRES_PASSWORD:?lancez `make env`}@db:5432/${POSTGRES_DB:-secforge}
+  SECFORGE_REDIS_URL: redis://:${REDIS_PASSWORD:?lancez `make env`}@redis:6379/0
+  SECFORGE_CORS_ORIGINS: ${SECFORGE_CORS_ORIGINS:-["http://localhost:8080"]}
+  SECFORGE_ALLOW_REGISTRATION: ${SECFORGE_ALLOW_REGISTRATION:-true}
+  SECFORGE_BOOTSTRAP_ADMIN_EMAIL: ${SECFORGE_BOOTSTRAP_ADMIN_EMAIL:-}
+  SECFORGE_BOOTSTRAP_ADMIN_PASSWORD: ${SECFORGE_BOOTSTRAP_ADMIN_PASSWORD:-}
+  SECFORGE_METRICS_TOKEN: ${SECFORGE_METRICS_TOKEN:-}
+  SECFORGE_RUNNER: docker
+  SECFORGE_DOCKER_HOST: tcp://docker-proxy:2375
+  SECFORGE_WORKSPACE_ROOT: /workspaces
+  SECFORGE_WORKSPACE_VOLUME: secforge-workspaces
+  SECFORGE_SCANNER_NETWORK: secforge-scanners
+  SECFORGE_TRIVY_CACHE_VOLUME: secforge-trivy-cache
+  SECFORGE_SEMGREP_CONFIG: ${SECFORGE_SEMGREP_CONFIG:-auto}
+  SECFORGE_ENABLE_IMAGE_BUILD: ${SECFORGE_ENABLE_IMAGE_BUILD:-false}
+  SECFORGE_ALLOWED_GIT_HOSTS: ${SECFORGE_ALLOWED_GIT_HOSTS:-[]}
+  SECFORGE_MAX_PARALLEL_SCANNERS: ${SECFORGE_MAX_PARALLEL_SCANNERS:-4}
+  SECFORGE_SCAN_TIMEOUT_SECONDS: ${SECFORGE_SCAN_TIMEOUT_SECONDS:-900}
+
+services:
+  db:
+    <<: *hardening
+    image: postgres:16.9-alpine3.22
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]  # minimum requis par l'entrypoint postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-secforge}
+      POSTGRES_DB: ${POSTGRES_DB:-secforge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?lancez `make env`}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    volumes: [db-data:/var/lib/postgresql/data]
+    tmpfs: [/var/run/postgresql, /tmp]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 512m
+
+  redis:
+    <<: *hardening
+    image: redis:7.4.4-alpine3.21
+    user: "999:1000"
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?lancez `make env`}", "--appendonly", "yes",
+              "--protected-mode", "yes", "--rename-command", "CONFIG", "", "--rename-command", "FLUSHALL", ""]
+    volumes: [redis-data:/data]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" --no-auth-warning ping | grep PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    mem_limit: 256m
+
+  # Proxy de socket Docker : seuls les endpoints containers/images (POST pour créer/démarrer) sont ouverts.
+  # Pas d'exec, pas de build, pas de réseaux/volumes/secrets/swarm. Joignable uniquement par le worker.
+  docker-proxy:
+    <<: *hardening
+    image: tecnativa/docker-socket-proxy:v0.3.0
+    environment:
+      CONTAINERS: 1
+      IMAGES: 1
+      POST: 1
+      INFO: 1
+      PING: 1
+      VERSION: 1
+      EXEC: 0
+      BUILD: ${SECFORGE_ENABLE_IMAGE_BUILD_PROXY:-0}
+      NETWORKS: 0
+      VOLUMES: 0
+      SECRETS: 0
+      SWARM: 0
+      SYSTEM: 0
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+    tmpfs: [/run, /tmp, /var/lib/haproxy]
+    cap_drop: []  # haproxy doit binder et lire la socket ; image déjà minimale
+    networks: [scanctl]
+    mem_limit: 64m
+
+  # Prépare le volume de workspaces éphémères (propriété UID 65532 = nonroot distroless).
+  workspace-init:
+    image: busybox:1.37.0-musl
+    command: ["sh", "-c", "chown -R 65532:65532 /workspaces && chmod 0750 /workspaces"]
+    volumes: [workspaces:/workspaces]
+    network_mode: none
+    restart: "no"
+
+  migrate:
+    <<: *hardening
+    build: { context: ., dockerfile: deploy/docker/backend.Dockerfile }
+    image: ghcr.io/secforge/secforge-backend:${SECFORGE_VERSION:-dev}
+    command: ["-m", "alembic", "upgrade", "head"]
+    environment: *backend-env
+    networks: [backend]
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    <<: *hardening
+    image: ghcr.io/secforge/secforge-backend:${SECFORGE_VERSION:-dev}
+    command: ["-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000",
+              "--proxy-headers", "--no-server-header", "--workers", "2"]
+    environment:
+      <<: *backend-env
+      FORWARDED_ALLOW_IPS: "*"  # l'API n'est joignable que via le reverse proxy frontend
+    tmpfs: [/tmp]
+    networks: [backend, edge]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    mem_limit: 512m
+    pids_limit: 256
+
+  worker:
+    <<: *hardening
+    image: ghcr.io/secforge/secforge-backend:${SECFORGE_VERSION:-dev}
+    command: ["-m", "arq", "app.worker.settings.WorkerSettings"]
+    environment: *backend-env
+    volumes: [workspaces:/workspaces]
+    tmpfs: [/tmp]
+    networks: [backend, scanctl]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      workspace-init: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "/venv/bin/python", "-m", "app.worker.healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    mem_limit: 768m
+    pids_limit: 256
+
+  frontend:
+    <<: *hardening
+    build: { context: ., dockerfile: deploy/docker/frontend.Dockerfile }
+    image: ghcr.io/secforge/secforge-frontend:${SECFORGE_VERSION:-dev}
+    ports: ["127.0.0.1:8080:8080"]
+    tmpfs: [/tmp, /var/lib/nginx/tmp, /var/run]
+    networks: [edge]
+    depends_on: [api]
+    mem_limit: 128m
+
+  # --- Observabilité (profil optionnel) : `docker compose --profile monitoring up -d`
+  prometheus:
+    <<: *hardening
+    profiles: [monitoring]
+    image: prom/prometheus:v3.4.1
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus",
+              "--web.enable-lifecycle=false"]
+    environment:
+      SECFORGE_METRICS_TOKEN: ${SECFORGE_METRICS_TOKEN:-}
+    volumes:
+      - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/monitoring/metrics_token:/etc/prometheus/metrics_token:ro
+      - prometheus-data:/prometheus
+    networks: [edge]
+    ports: ["127.0.0.1:9090:9090"]
+
+  grafana:
+    <<: *hardening
+    profiles: [monitoring]
+    image: grafana/grafana-oss:12.0.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?lancez `make env`}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./deploy/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    tmpfs: [/tmp]
+    networks: [edge]
+    ports: ["127.0.0.1:3000:3000"]
+
+networks:
+  # Données : aucun accès Internet.
+  backend:
+    internal: true
+  # Contrôle Docker : worker <-> proxy uniquement.
+  scanctl:
+    internal: true
+  # Exposition HTTP (frontend + API + monitoring).
+  edge: {}
+  # Réseau des conteneurs scanners lancés par le worker : sortie Internet (clone, bases CVE),
+  # aucun service SecForge n'y est attaché.
+  scanners:
+    name: secforge-scanners
+
+volumes:
+  db-data:
+  redis-data:
+  prometheus-data:
+  grafana-data:
+  workspaces:
+    name: secforge-workspaces
+  trivy-cache:
+    name: secforge-trivy-cache

@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Moindre privilège : lecture seule par défaut.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16.9-alpine3.22
+        env:
+          POSTGRES_USER: secforge
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: secforge_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U secforge" --health-interval 5s --health-timeout 3s --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@f0ec1fc3b38f5e7cd731bb6ce540c5af426746bb # v6.1.0
+        with: { python-version: "3.12", enable-cache: true }
+      - run: uv sync --frozen
+      - name: Lint (ruff + mypy)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run mypy app
+      - name: Migrations (PostgreSQL)
+        env:
+          SECFORGE_DATABASE_URL: postgresql+asyncpg://secforge:ci-only-password@localhost:5432/secforge_test
+          SECFORGE_JWT_SECRET: ci-only-jwt-secret-not-used-anywhere-else-0123456789
+        run: uv run alembic upgrade head && uv run alembic downgrade base
+      - name: Tests (PostgreSQL) + couverture
+        env:
+          SECFORGE_DATABASE_URL: postgresql+asyncpg://secforge:ci-only-password@localhost:5432/secforge_test
+        run: uv run pytest --cov --cov-report=xml --cov-fail-under=80
+
+  cli:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: cli
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@f0ec1fc3b38f5e7cd731bb6ce540c5af426746bb # v6.1.0
+        with: { python-version: "3.12", enable-cache: true }
+      - run: uv sync --frozen
+      - run: uv run ruff check . && uv run ruff format --check .
+      - run: uv run pytest
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@7088e561eb65bb68695d245aa206f005ef30921d # v4.1.0
+        with: { version: 10 }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22, cache: pnpm, cache-dependency-path: frontend/pnpm-lock.yaml }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm test -- --run
+      - run: pnpm build
