@@ -49,6 +49,17 @@ secrets GitHub Actions du dépôt SecForge.
 
 Sans `SECFORGE_FIX_TOKEN`, la demande passe en `failed` avec un message renvoyant à cette page.
 
+## Dépôts privés
+
+Le même secret `SECFORGE_FIX_TOKEN` sert aussi à **cloner les dépôts privés** au moment de l'analyse
+(variable `SECFORGE_GITHUB_CLONE_TOKEN` de l'exécuteur). Pour analyser un nouveau dépôt privé, ajoutez-le à la
+liste *Repository access* du jeton (GitHub → Settings → Developer settings → Fine-grained tokens →
+« SecForge - corrections automatiques » → Edit) : aucun secret à recoller.
+
+Le jeton n'est envoyé qu'à `https://github.com/`, en en-tête HTTP de git ; il n'est écrit ni dans l'URL ni
+dans `.git/config`, et les scanners n'y ont pas accès. L'API (SnapDeploy) ne le détient jamais. Sans jeton, ou
+si le jeton ne couvre pas le dépôt, l'analyse échoue avec le message « dépôt privé ou introuvable ».
+
 ## Garde-fous
 
 - Chemins validés : aucun chemin absolu, aucun `..`, aucun lien symbolique suivi hors du dépôt.

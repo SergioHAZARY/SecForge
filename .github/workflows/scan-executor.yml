@@ -77,6 +77,8 @@ jobs:
         env:
           SCAN_ID: ${{ inputs.scan_id }}
           EVENT: ${{ github.event_name }}
+          # Lecture des dépôts GitHub privés (même jeton que les corrections, restreint à vos dépôts).
+          SECFORGE_GITHUB_CLONE_TOKEN: ${{ secrets.SECFORGE_FIX_TOKEN }}
         run: |
           # Clé JWT jetable : requise par la configuration, jamais utilisée par l'exécuteur.
           export SECFORGE_JWT_SECRET="$(openssl rand -hex 32)"

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import os
 import shutil
 import stat
@@ -95,10 +96,51 @@ def git_clone_args(repo: ValidatedRepo, ref: str | None, dest: str) -> list[str]
     return args
 
 
+AUTH_FAILURE_MARKERS = (
+    "could not read Username",
+    "Authentication failed",
+    "Repository not found",
+    "returned error: 401",
+    "returned error: 403",
+    "returned error: 404",
+)
+
+
+def github_auth_env(repo: ValidatedRepo, token: str | None) -> dict[str, str]:
+    """En-tête d'authentification pour un dépôt privé GitHub, limité à https://github.com/ (via l'environnement
+    de git : rien n'est écrit dans .git/config ni dans l'URL, donc rien n'est visible des scanners)."""
+    if not token or repo.scheme != "https" or repo.host != "github.com" or repo.port != 443:
+        return {}
+    basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
+    return {
+        "GIT_CONFIG_COUNT": "1",
+        "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader",
+        "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {basic}",
+    }
+
+
+def clone_error(stderr: str, token: str | None) -> RunnerError:
+    text = stderr.strip()
+    if token:
+        text = text.replace(token, "***")
+    if any(m in text for m in AUTH_FAILURE_MARKERS):
+        hint = (
+            "le jeton d'accès ne couvre pas ce dépôt"
+            if token
+            else "aucun jeton d'accès configuré pour les dépôts privés"
+        )
+        return RunnerError(
+            f"dépôt privé ou introuvable : accès refusé ({hint}) — voir docs/REMEDIATION.md, « Dépôts privés »"
+        )
+    return RunnerError(f"git clone failed: {text[-500:]}")
+
+
 def clone_repository(runner: ContainerRunner, ws: Workspace, repo: ValidatedRepo, ref: str | None) -> str | None:
     """Clone shallow dans le workspace ; renvoie le SHA du commit analysé."""
     s = get_settings()
+    token = s.github_clone_token.get_secret_value().strip() if s.github_clone_token else None
     env = {"GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_NOSYSTEM": "1", "HOME": "/tmp", "GIT_ALLOW_PROTOCOL": repo.scheme}
+    env |= github_auth_env(repo, token)
     result = runner.run(
         ContainerSpec(
             image=s.image_git,
@@ -112,7 +154,7 @@ def clone_repository(runner: ContainerRunner, ws: Workspace, repo: ValidatedRepo
         )
     )
     if result.exit_code != 0:
-        raise RunnerError(f"git clone failed: {result.stderr.strip()[-500:]}")
+        raise clone_error(result.stderr, token)
     if is_commit_sha(ref):
         fetch = runner.run(
             ContainerSpec(

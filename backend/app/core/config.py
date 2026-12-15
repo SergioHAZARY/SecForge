@@ -103,6 +103,9 @@ class Settings(BaseSettings):
     # Jeton GitHub (fine-grained, « Actions: read and write » sur executor_repository) : optionnel,
     # déclenche le workflow immédiatement ; sans lui, le cron du workflow prend le relais (≤ 5-10 min).
     github_dispatch_token: SecretStr | None = None
+    # Lecture des dépôts GitHub privés au clone (exécuteur GitHub Actions uniquement ; jamais côté API).
+    # Envoyé en en-tête HTTP au seul hôte github.com, jamais écrit sur disque ni dans l'URL.
+    github_clone_token: SecretStr | None = None
     executor_stale_minutes: int = 45
 
     # Applique les migrations Alembic au démarrage (hébergements sans étape de migration séparée).

@@ -127,3 +127,56 @@ def test_clone_args_are_hardened():
     assert "http.curloptResolve=github.com:443:140.82.121.4" in joined
     assert args[args.index("--") + 1] == repo.url  # l'URL suit « -- » : jamais interprétée comme option
     assert "--depth" in args and "--branch" in args
+
+
+def _clone(monkeypatch, tmp_path, url, token, stderr="", code=0):
+    import base64
+    import uuid
+
+    from app.core.config import get_settings
+    from app.engine.runner import FakeRunner, RunnerError, RunResult
+    from app.engine.workspace import Workspace, clone_repository
+
+    if token is None:
+        monkeypatch.delenv("SECFORGE_GITHUB_CLONE_TOKEN", raising=False)
+    else:
+        monkeypatch.setenv("SECFORGE_GITHUB_CLONE_TOKEN", token)
+    get_settings.cache_clear()
+    runner = FakeRunner({"git-clone": RunResult(code, "", stderr, 1), "git-rev-parse": RunResult(0, "a" * 40, "", 1)})
+    ws = Workspace(scan_id=uuid.uuid4(), root=tmp_path)
+    repo = validate_repo_url(url, resolver=public)
+    try:
+        clone_repository(runner, ws, repo, None)
+        error = None
+    except RunnerError as e:
+        error = str(e)
+    finally:
+        get_settings.cache_clear()
+    env = runner.calls[0].env
+    header = env.get("GIT_CONFIG_VALUE_0", "")
+    decoded = base64.b64decode(header.split()[-1]).decode() if header else ""
+    return env, decoded, error
+
+
+def test_private_github_repo_uses_token_header_only_for_github(monkeypatch, tmp_path):
+    env, decoded, _ = _clone(monkeypatch, tmp_path, "https://github.com/a/private", "github_pat_TEST")
+    assert env["GIT_CONFIG_KEY_0"] == "http.https://github.com/.extraheader"
+    assert decoded == "x-access-token:github_pat_TEST"
+    # le jeton n'apparaît jamais dans les arguments (donc ni dans l'URL ni dans .git/config)
+    env2, _, _ = _clone(monkeypatch, tmp_path / "b", "https://gitlab.com/a/b", "github_pat_TEST")
+    assert "GIT_CONFIG_KEY_0" not in env2
+
+
+def test_private_repo_without_token_gives_clear_error(monkeypatch, tmp_path):
+    stderr = "fatal: could not read Username for 'https://github.com': terminal prompts disabled"
+    _, _, error = _clone(monkeypatch, tmp_path, "https://github.com/a/private", None, stderr, 128)
+    assert error and "dépôt privé ou introuvable" in error and "aucun jeton" in error
+    _, _, error = _clone(
+        monkeypatch,
+        tmp_path / "c",
+        "https://github.com/a/p",
+        "github_pat_X",
+        "remote: Repository not found. github_pat_X",
+        128,
+    )
+    assert error and "ne couvre pas ce dépôt" in error and "github_pat_X" not in error
