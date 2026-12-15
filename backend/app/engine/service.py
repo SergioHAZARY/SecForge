@@ -134,6 +134,42 @@ async def persist_results(session: AsyncSession, scan: Scan, result: PipelineRes
     scan.ecosystems = result.ecosystems
 
 
+async def complete_scan(session: AsyncSession, scan: Scan, result: PipelineResult, commit_sha: str | None) -> None:
+    """Persiste le résultat d'un pipeline (local ou distant), fixe le statut final et alimente le SOC."""
+    scan.commit_sha = commit_sha
+    await persist_results(session, scan, result)
+    ok = [r for r in result.tool_runs if r.status == "success"]
+    scan.status = ScanStatus.completed if ok else ScanStatus.failed
+    if not ok:
+        scan.error = "all scanners failed"
+    scan.finished_at = utcnow()
+    await session.commit()
+    if scan.status == ScanStatus.completed:
+        from app.soc.service import alerts_from_scan
+
+        await alerts_from_scan(session, scan)
+        await session.commit()
+
+
+def tool_run_rows(scan_id: uuid.UUID, runs: list[ToolRunReport]) -> list[ScanToolRun]:
+    """Lignes ScanToolRun pour les exécutions rapportées en bloc (exécuteur distant)."""
+    return [
+        ScanToolRun(
+            scan_id=scan_id,
+            tool=r.tool[:40],
+            category=r.category[:20],
+            image=r.image[:200],
+            status=ToolStatus(r.status),
+            started_at=r.started_at,
+            finished_at=r.finished_at,
+            duration_ms=r.duration_ms,
+            findings_count=r.findings_count,
+            error=(r.error or None) and r.error[:2000],
+        )
+        for r in runs
+    ]
+
+
 async def execute_scan(scan_id: uuid.UUID, runner: ContainerRunner | None = None) -> None:
     runner = runner or build_runner()
     maker = get_sessionmaker()
@@ -175,19 +211,7 @@ async def execute_scan(scan_id: uuid.UUID, runner: ContainerRunner | None = None
         async with maker() as session:
             scan = await session.get(Scan, scan_id)
             assert scan is not None
-            scan.commit_sha = commit_sha
-            await persist_results(session, scan, result)
-            ok = [r for r in result.tool_runs if r.status == "success"]
-            scan.status = ScanStatus.completed if ok else ScanStatus.failed
-            if not ok:
-                scan.error = "all scanners failed"
-            scan.finished_at = utcnow()
-            await session.commit()
-            if scan.status == ScanStatus.completed:
-                from app.soc.service import alerts_from_scan
-
-                await alerts_from_scan(session, scan)
-                await session.commit()
+            await complete_scan(session, scan, result, commit_sha)
         log.info("scan completed", extra={"event": "scan_completed", "scan_id": str(scan_id)})
     except (InvalidRepoUrl, RunnerError, OSError, TimeoutError) as exc:
         await _fail(scan_id, f"{type(exc).__name__}: {exc}")

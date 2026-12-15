@@ -30,7 +30,7 @@ RUN set -eux; mkdir -p /rootfs; \
 
 FROM ${RUNTIME_IMAGE}
 LABEL org.opencontainers.image.title="secforge-backend" \
-      org.opencontainers.image.source="https://github.com/secforge/secforge" \
+      org.opencontainers.image.source="https://github.com/SergioHAZARY/SecForge" \
       org.opencontainers.image.licenses="MIT"
 COPY --from=builder /rootfs/ /
 COPY --from=builder /usr/local/bin/python3.12 /usr/local/bin/python3.12
@@ -48,4 +48,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=3 \
   CMD ["/venv/bin/python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2).status==200 else 1)"]
 ENTRYPOINT ["/venv/bin/python"]
-CMD ["-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--no-server-header"]
+CMD ["-m", "app.serve"]

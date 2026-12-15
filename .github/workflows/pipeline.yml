@@ -163,6 +163,60 @@ jobs:
           name: sbom-${{ matrix.name }}
           path: ${{ matrix.name }}.cdx.json
 
+  hosting:
+    # Interface publiée sur Firebase Hosting (offre Spark gratuite) quand l'API est hébergée à part.
+    # Activé par le secret FIREBASE_SERVICE_ACCOUNT (clé JSON d'un compte de service Firebase).
+    if: github.ref == 'refs/heads/main'
+    needs: [ci, security]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+      API_ORIGIN: ${{ vars.SECFORGE_API_ORIGIN }}
+    steps:
+      - name: Firebase configuré ?
+        id: cfg
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$SA" ] && [ -n "$FIREBASE_PROJECT_ID" ] && [ -n "$API_ORIGIN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Firebase Hosting non configuré (secret FIREBASE_SERVICE_ACCOUNT, variables FIREBASE_PROJECT_ID et SECFORGE_API_ORIGIN)."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: steps.cfg.outputs.enabled == 'true'
+        with: { persist-credentials: false }
+      - name: Valider l'origine de l'API
+        if: steps.cfg.outputs.enabled == 'true'
+        run: |
+          echo "$API_ORIGIN" | grep -Eq '^https://[a-zA-Z0-9.-]+(:[0-9]+)?$' \
+            || { echo "::error::SECFORGE_API_ORIGIN doit être une origine https (sans chemin)"; exit 1; }
+      - uses: pnpm/action-setup@7088e561eb65bb68695d245aa206f005ef30921d # v4.1.0
+        if: steps.cfg.outputs.enabled == 'true'
+        with: { version: 10.12.1 }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: steps.cfg.outputs.enabled == 'true'
+        with: { node-version: 22, cache: pnpm, cache-dependency-path: frontend/pnpm-lock.yaml }
+      - name: Build (API sur une autre origine)
+        if: steps.cfg.outputs.enabled == 'true'
+        working-directory: frontend
+        env:
+          VITE_API_ORIGIN: ${{ vars.SECFORGE_API_ORIGIN }}
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: CSP — autoriser uniquement l'origine de l'API
+        if: steps.cfg.outputs.enabled == 'true'
+        run: sed -i "s#__API_ORIGIN__#${API_ORIGIN}#" firebase.json && grep -q "connect-src 'self' https://" firebase.json
+      - uses: FirebaseExtended/action-hosting-deploy@0cbcac4740c2bfb00d632f0b863b57713124eb5a # v0.9.0
+        if: steps.cfg.outputs.enabled == 'true'
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ vars.FIREBASE_PROJECT_ID }}
+          channelId: live
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build

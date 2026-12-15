@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 import app.models  # noqa: F401  (enregistre les tables)
 from app.db.base import Base
+from app.db.session import engine_kwargs
 
 config = context.config
 target_metadata = Base.metadata
@@ -35,7 +36,9 @@ def _do_run(connection) -> None:  # type: ignore[no-untyped-def]
 
 
 async def run_migrations_online() -> None:
-    engine = create_async_engine(_url())
+    url = _url()
+    pgbouncer = os.environ.get("SECFORGE_DATABASE_PGBOUNCER", "").lower() in {"1", "true", "yes"}
+    engine = create_async_engine(url, **engine_kwargs(url, pgbouncer))
     async with engine.connect() as connection:
         await connection.run_sync(_do_run)
     await engine.dispose()

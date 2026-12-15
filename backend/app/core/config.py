@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from typing import Literal
 
@@ -74,6 +75,29 @@ class Settings(BaseSettings):
     image_pip_audit: str = "sergiorb2026/secforge-pip-audit:2.9.0"
     image_npm: str = "node:22.16.0-alpine3.22"
 
+    # Exécution des scans : « queue » (worker arq + Docker, auto-hébergé) ou « github » (GitHub Actions,
+    # pour les hébergements sans Docker comme Vercel). En mode github, le workflow scan-executor.yml
+    # récupère les scans en file et renvoie les résultats, authentifié par un jeton OIDC signé par GitHub.
+    executor: Literal["queue", "github"] = "queue"
+    executor_repository: str = "SergioHAZARY/SecForge"
+    executor_workflow: str = "scan-executor.yml"
+    executor_ref: str = "main"
+    executor_oidc_audience: str = "secforge-executor"
+    executor_oidc_issuer: str = "https://token.actions.githubusercontent.com"
+    # Jeton GitHub (fine-grained, « Actions: read and write » sur executor_repository) : optionnel,
+    # déclenche le workflow immédiatement ; sans lui, le cron du workflow prend le relais (≤ 5-10 min).
+    github_dispatch_token: SecretStr | None = None
+    executor_stale_minutes: int = 45
+
+    # Applique les migrations Alembic au démarrage (hébergements sans étape de migration séparée).
+    migrate_on_startup: bool = False
+
+    # Base derrière un pooler en mode transaction (Supabase Supavisor :6543, PgBouncer, Neon pooled) :
+    # pas de cache de requêtes préparées, pas de pool côté client (adapté au serverless).
+    database_pgbouncer: bool = False
+    # En-tête fixé par une plateforme de confiance contenant l'IP cliente (ex. « x-real-ip » sur Vercel).
+    client_ip_header: str | None = None
+
     # Observabilité
     metrics_token: SecretStr | None = None
 
@@ -82,6 +106,13 @@ class Settings(BaseSettings):
     def _strong_secret(cls, v: SecretStr) -> SecretStr:
         if len(v.get_secret_value()) < 32:
             raise ValueError("SECFORGE_JWT_SECRET doit contenir au moins 32 caractères")
+        return v
+
+    @field_validator("executor_repository")
+    @classmethod
+    def _repo_format(cls, v: str) -> str:
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", v):
+            raise ValueError("SECFORGE_EXECUTOR_REPOSITORY doit être de la forme owner/repo")
         return v
 
     @property

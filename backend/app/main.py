@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 from types import ModuleType
 
 from fastapi import FastAPI, Request, Response
@@ -12,7 +14,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
-from app.api.routes import auth, findings, health, metrics, projects, reports, scans, soc, users, veille
+from app.api.routes import (
+    auth,
+    executor,
+    findings,
+    health,
+    metrics,
+    projects,
+    reports,
+    scans,
+    soc,
+    users,
+    veille,
+)
 from app.core.config import get_settings
 from app.core.errors import install_handlers
 from app.core.logging import setup_logging
@@ -46,7 +60,20 @@ async def bootstrap_admin() -> None:
         log.info("bootstrap admin created", extra={"event": "bootstrap_admin"})
 
 
+def run_migrations() -> None:
+    """`alembic upgrade head` (dans un thread : env.py ouvre sa propre boucle asyncio)."""
+    from alembic import command
+    from alembic.config import Config
+
+    root = Path(__file__).resolve().parents[1]
+    cfg = Config(str(root / "alembic.ini"))
+    cfg.set_main_option("script_location", str(root / "migrations"))
+    command.upgrade(cfg, "head")
+
+
 async def _startup_hooks() -> None:
+    if get_settings().migrate_on_startup:
+        await asyncio.to_thread(run_migrations)
     await bootstrap_admin()
     async with get_sessionmaker()() as session:
         await seed_builtin_rules(session)
@@ -103,7 +130,7 @@ def create_app() -> FastAPI:
 
 
 def _api_modules() -> list[ModuleType]:
-    return [auth, users, projects, scans, findings, reports, soc, veille, metrics]
+    return [auth, users, projects, scans, findings, reports, soc, veille, metrics, executor]
 
 
 app = create_app() if get_settings().env != "test" else None  # en test, l'app est créée par les fixtures

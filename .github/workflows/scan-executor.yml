@@ -1,0 +1,76 @@
+# Exécuteur de scans SecForge pour les hébergements sans Docker (API en mode SECFORGE_EXECUTOR=github).
+#
+# - workflow_dispatch : lancé par l'API à la soumission d'un scan (si SECFORGE_GITHUB_DISPATCH_TOKEN est défini) ;
+# - schedule          : toutes les 10 min, récupère les scans en attente, applique les règles SOC à fenêtre
+#                       et maintient la base gratuite active.
+# Authentification auprès de l'API : jeton OIDC GitHub (aucun secret partagé). L'API n'accepte que ce
+# workflow, sur ce dépôt et la branche main. Ce dépôt étant public, rien d'identifiant n'est journalisé.
+name: Scan executor
+
+on:
+  workflow_dispatch:
+    inputs:
+      scan_id:
+        description: "Identifiant du scan (UUID) ; vide = tous les scans en attente"
+        required: false
+        type: string
+  schedule:
+    - cron: "*/10 * * * *"
+
+permissions:
+  contents: read
+  id-token: write # jeton OIDC présenté à l'API SecForge
+
+concurrency:
+  group: scan-executor-${{ inputs.scan_id || 'cron' }}
+  cancel-in-progress: false
+
+env:
+  SECFORGE_API_URL: ${{ vars.SECFORGE_API_URL }}
+
+jobs:
+  execute:
+    if: github.repository == 'SergioHAZARY/SecForge' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: API configurée ?
+        id: cfg
+        run: |
+          if [ -z "$SECFORGE_API_URL" ]; then
+            echo "Variable de dépôt SECFORGE_API_URL absente : rien à faire."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Valider l'entrée
+        if: steps.cfg.outputs.enabled == 'true' && inputs.scan_id != ''
+        env:
+          SCAN_ID: ${{ inputs.scan_id }}
+        run: |
+          echo "$SCAN_ID" | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' \
+            || { echo "::error::scan_id invalide"; exit 1; }
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: steps.cfg.outputs.enabled == 'true'
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@f0ec1fc3b38f5e7cd731bb6ce540c5af426746bb # v6.1.0
+        if: steps.cfg.outputs.enabled == 'true'
+        with: { enable-cache: true, cache-dependency-glob: backend/uv.lock }
+      - name: Dépendances du moteur
+        if: steps.cfg.outputs.enabled == 'true'
+        working-directory: backend
+        run: uv sync --frozen --no-dev
+      - name: Exécuter les scans
+        if: steps.cfg.outputs.enabled == 'true'
+        working-directory: backend
+        env:
+          SCAN_ID: ${{ inputs.scan_id }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          # Clé JWT jetable : requise par la configuration, jamais utilisée par l'exécuteur.
+          export SECFORGE_JWT_SECRET="$(openssl rand -hex 32)"
+          export SECFORGE_LOG_LEVEL=WARNING
+          args=(--api "$SECFORGE_API_URL")
+          [ -n "$SCAN_ID" ] && args+=(--scan-id "$SCAN_ID")
+          [ "$EVENT" = "schedule" ] && args+=(--maintenance)
+          uv run --frozen python -m app.engine.remote_exec "${args[@]}"

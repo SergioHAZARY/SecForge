@@ -21,6 +21,12 @@ def _limiter() -> MovingWindowRateLimiter:
 def client_ip(request: Request) -> str:
     # Derrière le reverse proxy, uvicorn --proxy-headers renseigne request.client à partir de X-Forwarded-For
     # uniquement pour les proxys de confiance (--forwarded-allow-ips) : on ne lit jamais l'en-tête brut.
+    header = get_settings().client_ip_header
+    if header:
+        # Plateforme de confiance (ex. Vercel) qui écrase cet en-tête à la périphérie : première valeur.
+        value = request.headers.get(header, "").split(",")[0].strip()
+        if value:
+            return value[:64]
     return request.client.host if request.client else "unknown"
 
 

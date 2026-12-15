@@ -25,7 +25,14 @@ import type {
   VeilleItem,
 } from '@/lib/types'
 
-export const http = axios.create({ baseURL: '/api/v1', timeout: 60_000 })
+/**
+ * Origine de l'API. Vide (défaut) : même origine, derrière le proxy nginx (docker compose, Helm).
+ * Renseignée au build (VITE_API_ORIGIN) quand l'interface est servie séparément, ex. Firebase Hosting.
+ */
+export const API_ORIGIN = (import.meta.env.VITE_API_ORIGIN ?? '').replace(/\/+$/, '')
+export const API_BASE = `${API_ORIGIN}/api/v1`
+
+export const http = axios.create({ baseURL: API_BASE, timeout: 60_000 })
 
 http.interceptors.request.use((config) => {
   const token = useAuthStore.getState().auth.accessToken
@@ -42,7 +49,7 @@ export async function refreshTokens(): Promise<string> {
   if (!auth.refreshToken) throw new Error('no refresh token')
   if (!refreshing) {
     refreshing = axios
-      .post<TokenPair>('/api/v1/auth/refresh', {
+      .post<TokenPair>(`${API_BASE}/auth/refresh`, {
         refresh_token: auth.refreshToken,
       })
       .then(({ data }) => {
